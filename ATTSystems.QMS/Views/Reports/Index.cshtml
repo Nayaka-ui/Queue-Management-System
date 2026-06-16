@@ -1,0 +1,737 @@
+﻿@{
+    ViewData["Title"] = "Reports";
+
+    ViewData["PageTitle"] = "Reports Dashboard";
+
+    ViewData["PageDescription"] =
+        "Queue Analytics";
+}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- FILTER -->
+
+<div class="card shadow-sm border-0 mb-4">
+
+    <div class="card-body">
+
+        <form method="get">
+
+            <div class="row align-items-end">
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+
+                        From Date
+
+                    </label>
+
+                    <input type="date"
+                           name="fromDate"
+                           value="@ViewBag.FromDate"
+                           class="form-control" />
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+
+                        To Date
+
+                    </label>
+
+                    <input type="date"
+                           name="toDate"
+                           value="@ViewBag.ToDate"
+                           class="form-control" />
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+
+                        <i class="bi bi-search"></i>
+
+                        Filter
+
+                    </button>
+
+                </div>
+
+                <div class="col-md-4 text-end">
+
+                
+
+                  
+<a href="/Reports/ExportExcel"
+   class="btn btn-success">
+
+    <i class="bi bi-file-earmark-excel">
+
+    </i>
+
+    Excel
+
+</a>
+
+<a href="/Reports/ExportPdf"
+   class="btn btn-danger">
+
+    <i class="bi bi-file-earmark-pdf">
+
+    </i>
+
+    PDF
+
+</a>
+
+
+
+                    <button type="button"
+                            class="btn btn-dark"
+                            onclick="window.print()">
+
+                        <i class="bi bi-printer">
+
+                        </i>
+
+                        Print
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- KPI CARDS -->
+
+<div class="row">
+
+    <div class="col-md-2 mb-3">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body">
+
+                <h6>Total Tokens</h6>
+
+                <h2>@ViewBag.TotalTokens</h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-2 mb-3">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body">
+
+                <h6>Waiting</h6>
+
+                <h2 class="text-warning">
+
+                    @ViewBag.WaitingCount
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-2 mb-3">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body">
+
+                <h6>Called</h6>
+
+                <h2 class="text-primary">
+
+                    @ViewBag.CalledCount
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-3 mb-3">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body">
+
+                <h6>Completed</h6>
+
+                <h2 class="text-success">
+
+                    @ViewBag.CompletedCount
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-3 mb-3">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body">
+
+                <h6>Skipped</h6>
+
+                <h2 class="text-danger">
+
+                    @ViewBag.SkippedCount
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- CHARTS -->
+
+<div class="row">
+
+    <!-- DEPARTMENT CHART -->
+
+    <div class="col-md-6 mb-4">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-header bg-primary text-white">
+
+                Department Queue Analytics
+
+            </div>
+
+            <div class="card-body">
+
+                <div style="height:350px;">
+
+                    <canvas id="departmentChart">
+
+                    </canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- PRIORITY CHART -->
+
+    <div class="col-md-6 mb-4">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-header bg-warning">
+
+                Priority Analytics
+
+            </div>
+
+            <div class="card-body">
+
+                <div style="height:350px;">
+
+                    <canvas id="priorityChart">
+
+                    </canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- REPORT TABS -->
+
+<div class="card shadow-sm border-0">
+
+    <div class="card-body">
+
+        <ul class="nav nav-tabs"
+            role="tablist">
+
+            <!-- DEPARTMENT -->
+
+            <li class="nav-item">
+
+                <button class="nav-link active"
+                        data-bs-toggle="tab"
+                        data-bs-target="#departmentTab">
+
+                    Department
+
+                </button>
+
+            </li>
+
+            <!-- SERVICE -->
+
+            <li class="nav-item">
+
+                <button class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#serviceTab">
+
+                    Services
+
+                </button>
+
+            </li>
+
+            <!-- COUNTER -->
+
+            <li class="nav-item">
+
+                <button class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#counterTab">
+
+                    Counters
+
+                </button>
+
+            </li>
+
+            <!-- PRIORITY -->
+
+            <li class="nav-item">
+
+                <button class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#priorityTab">
+
+                    Priorities
+
+                </button>
+
+            </li>
+
+            <!-- SKIPPED -->
+
+            <li class="nav-item">
+
+                <button class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#skippedTab">
+
+                    Skipped
+
+                </button>
+
+            </li>
+
+        </ul>
+
+        <!-- TAB CONTENT -->
+
+        <div class="tab-content mt-4">
+
+            <!-- DEPARTMENT -->
+
+            <div class="tab-pane fade show active"
+                 id="departmentTab">
+
+                <table class="table table-hover">
+
+                    <thead class="table-primary">
+
+                        <tr>
+
+                            <th>Department</th>
+
+                            <th>Total</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in ViewBag.DepartmentReport)
+                        {
+                            <tr>
+
+                                <td>@item.Department</td>
+
+                                <td>@item.Count</td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- SERVICES -->
+
+            <div class="tab-pane fade"
+                 id="serviceTab">
+
+                <table class="table table-hover">
+
+                    <thead class="table-success">
+
+                        <tr>
+
+                            <th>Service</th>
+
+                            <th>Total</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in ViewBag.ServiceReport)
+                        {
+                            <tr>
+
+                                <td>@item.Service</td>
+
+                                <td>@item.Count</td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- COUNTERS -->
+
+            <div class="tab-pane fade"
+                 id="counterTab">
+
+                <table class="table table-hover">
+
+                    <thead class="table-dark">
+
+                        <tr>
+
+                            <th>Counter</th>
+
+                            <th>Total</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in ViewBag.CounterReport)
+                        {
+                            <tr>
+
+                                <td>@item.Counter</td>
+
+                                <td>@item.Total</td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- PRIORITY -->
+
+            <div class="tab-pane fade"
+                 id="priorityTab">
+
+                <table class="table table-hover">
+
+                    <thead class="table-warning">
+
+                        <tr>
+
+                            <th>Priority</th>
+
+                            <th>Total</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in ViewBag.PriorityReport)
+                        {
+                            <tr>
+
+                                <td>@item.Priority</td>
+
+                                <td>@item.Total</td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- SKIPPED -->
+
+            <div class="tab-pane fade"
+                 id="skippedTab">
+
+                <table class="table table-hover">
+
+                    <thead class="table-danger">
+
+                        <tr>
+
+                            <th>Token</th>
+
+                            <th>Department</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in ViewBag.SkippedQueues)
+                        {
+                            <tr>
+
+                                <td>@item.TokenNumber</td>
+
+                                <td>@item.Department?.DepartmentName</td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- RECENT QUEUES -->
+
+<div class="card shadow-sm border-0 mt-4">
+
+    <div class="card-header bg-dark text-white">
+
+        Recent Queue Activity
+
+    </div>
+
+    <div class="card-body">
+
+        <table class="table table-hover">
+
+            <thead>
+
+                <tr>
+
+                    <th>Token</th>
+
+                    <th>Patient</th>
+
+                    <th>Department</th>
+
+                    <th>Status</th>
+
+                    <th>Issued Time</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @foreach (var item in ViewBag.RecentQueues)
+                {
+                    <tr>
+
+                        <td>@item.TokenNumber</td>
+
+                        <td>@item.Patient?.PatientName</td>
+
+                        <td>@item.Department?.DepartmentName</td>
+
+                        <td>
+
+                            @if (item.StatusId == 1)
+                            {
+                                <span class="badge bg-warning">
+
+                                    Waiting
+
+                                </span>
+                            }
+                            else if (item.StatusId == 2)
+                            {
+                                <span class="badge bg-primary">
+
+                                    Called
+
+                                </span>
+                            }
+                            else if (item.StatusId == 3)
+                            {
+                                <span class="badge bg-success">
+
+                                    Completed
+
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">
+
+                                    Skipped
+
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+
+                            @item.IssuedTime
+
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<!-- DEPARTMENT CHART -->
+
+<script>
+
+    var deptCtx =
+        document.getElementById(
+            'departmentChart');
+
+    new Chart(deptCtx,
+    {
+        type: 'bar',
+
+        data:
+        {
+            labels:
+                [@Html.Raw(string.Join(",",
+                ((IEnumerable<dynamic>)ViewBag.DepartmentReport)
+                .Select(x => "'" + x.Department + "'")))],
+
+            datasets:
+            [{
+                label: 'Queue Count',
+
+                data:
+                    [@Html.Raw(string.Join(",",
+                    ((IEnumerable<dynamic>)ViewBag.DepartmentReport)
+                    .Select(x => x.Count)))],
+
+                borderWidth: 1
+            }]
+        },
+
+        options:
+        {
+            responsive: true,
+
+            maintainAspectRatio: false
+        }
+    });
+
+</script>
+
+<!-- PRIORITY CHART -->
+
+<script>
+
+    var priorityCtx =
+        document.getElementById(
+            'priorityChart');
+
+    new Chart(priorityCtx,
+    {
+        type: 'doughnut',
+
+        data:
+        {
+            labels:
+                [@Html.Raw(string.Join(",",
+                ((IEnumerable<dynamic>)ViewBag.PriorityReport)
+                .Select(x => "'" + x.Priority + "'")))],
+
+            datasets:
+            [{
+                data:
+                    [@Html.Raw(string.Join(",",
+                    ((IEnumerable<dynamic>)ViewBag.PriorityReport)
+                    .Select(x => x.Total)))]
+            }]
+        },
+
+        options:
+        {
+            responsive: true,
+
+            maintainAspectRatio: false
+        }
+    });
+
+</script>

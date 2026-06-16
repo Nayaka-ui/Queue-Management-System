@@ -1,0 +1,434 @@
+﻿
+@{
+    ViewData["Title"] = "Generate Token";
+
+    ViewData["PageTitle"] = "Generate Token";
+
+    ViewData["PageDescription"] =
+        "Create New Queue Token";
+}
+
+
+<div class="row">
+
+    <!-- LEFT SIDE -->
+
+    <div class="col-md-8">
+
+        <div class="card shadow-sm border-0">
+
+            <!-- Header -->
+
+            <div class="card-header bg-primary text-white">
+
+                <div class="d-flex justify-content-between">
+
+                    <h4 class="mb-0">
+
+                        <i class="bi bi-ticket-perforated"></i>
+
+                        Generate Queue Token
+
+                    </h4>
+
+                    <span class="badge bg-light text-dark">
+
+                        Reception Desk
+
+                    </span>
+
+                </div>
+
+            </div>
+
+            <!-- Form -->
+
+            <div class="card-body p-4">
+
+                <form method="post">
+
+                    <div class="row">
+
+                        <!-- Patient Name -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label">
+
+                                Patient Name
+
+                            </label>
+
+                            <input type="text"
+                                   name="patientName"
+                                   class="form-control"
+                                   required />
+
+                        </div>
+
+                        <!-- Mobile -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label">
+
+                                Mobile Number
+
+                            </label>
+
+                            <input type="text"
+                                   name="mobileNumber"
+                                   class="form-control" />
+
+                        </div>
+
+                    </div>
+
+                    <div class="row">
+
+                        <!-- Gender -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label">
+
+                                Gender
+
+                            </label>
+
+                            <select name="gender"
+                                    class="form-select">
+
+                                <option value="">
+                                    Select Gender
+                                </option>
+
+                                <option value="Male">
+                                    Male
+                                </option>
+
+                                <option value="Female">
+                                    Female
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Age -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label">
+
+                                Age
+
+                            </label>
+
+                            <input type="number"
+                                   name="age"
+                                   class="form-control" />
+
+                        </div>
+
+                    </div>
+
+                    <hr />
+
+                    <div class="row">
+
+                        <!-- Department -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label">
+
+                                Department
+
+                            </label>
+
+                            <select name="departmentId"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+                                    Select Department
+                                </option>
+
+                                @foreach (var item in ViewBag.Departments)
+                                {
+                                    <option value="@item.Id">
+
+                                        @item.DepartmentName
+
+                                    </option>
+                                }
+
+                            </select>
+
+                        </div>
+
+                        <!-- Priority -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label">
+
+                                Priority
+
+                            </label>
+
+                            <select name="priorityType"
+                                    class="form-select">
+
+                                <option value="Normal">
+                                    Normal
+                                </option>
+
+                                <option value="VIP">
+                                    VIP
+                                </option>
+
+                                <option value="Emergency">
+                                    Emergency
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Button -->
+
+                    <div class="d-grid mt-4">
+
+                        <button type="submit"
+                                class="btn btn-primary btn-lg">
+
+                            <i class="bi bi-plus-circle"></i>
+
+                            Generate Token
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- RIGHT SIDE -->
+
+    <div class="col-md-4">
+
+        <!-- Queue Summary -->
+
+        <div class="card shadow-sm border-0 mb-3">
+
+            <div class="card-header">
+
+                <h5 class="mb-0">
+
+                    Queue Summary
+
+                </h5>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="d-flex justify-content-between mb-3">
+
+                    <span>
+
+                        Waiting Queue
+
+                    </span>
+
+                    <strong>
+
+                        @ViewBag.WaitingCount
+
+                    </strong>
+
+                </div>
+
+                <div class="d-flex justify-content-between mb-3">
+
+                    <span>
+
+                        VIP Queue
+
+                    </span>
+
+                    <strong class="text-warning">
+
+                        @ViewBag.VipCount
+
+                    </strong>
+
+                </div>
+
+                <div class="d-flex justify-content-between mb-3">
+
+                    <span>
+
+                        Emergency Queue
+
+                    </span>
+
+                    <strong class="text-danger">
+
+                        @ViewBag.EmergencyCount
+
+                    </strong>
+
+                </div>
+
+                <div class="d-flex justify-content-between">
+
+                    <span>
+
+                        Current Token
+
+                    </span>
+
+                    <strong class="text-primary">
+
+                        @ViewBag.CurrentTokenNumber
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Last Generated -->
+
+        @if (ViewBag.GeneratedToken != null)
+        {
+            <div class="card shadow-sm border-0">
+
+                <div class="card-header bg-success text-white">
+
+                    Token Generated
+
+                </div>
+
+                <div class="card-body text-center">
+
+                    <h1 class="display-3 fw-bold">
+
+                        @ViewBag.GeneratedToken
+
+                    </h1>
+
+                    <h5>
+
+                        @ViewBag.PatientName
+
+                    </h5>
+
+                    <p class="mb-0">
+
+                        Please wait for your turn
+
+                    </p>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+
+            <!-- Header -->
+
+           
+
+                
+
+                <!-- Success Token -->
+
+                @if (ViewBag.GeneratedToken != null)
+                {
+                    <div class="alert alert-success
+                                text-center mt-5">
+
+                        <h6 class="mb-3">
+
+                            Generated Queue Token
+
+                        </h6>
+
+                        <h1 class="display-1 fw-bold">
+
+                            @ViewBag.GeneratedToken
+
+                        </h1>
+
+                        <!-- Priority -->
+
+                        @if (ViewBag.GeneratedPriority == "Emergency")
+                        {
+                            <span class="badge bg-danger fs-5">
+
+                                Emergency
+
+                            </span>
+                        }
+                        else if (ViewBag.GeneratedPriority == "VIP")
+                        {
+                            <span class="badge bg-warning
+                                         text-dark fs-5">
+
+                                VIP
+
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-primary fs-5">
+
+                                Normal
+
+                            </span>
+                        }
+
+                        <div class="mt-3">
+
+                            <strong>
+
+                                @ViewBag.PatientName
+
+                            </strong>
+
+                        </div>
+
+                        <p class="mt-3 mb-0">
+
+                            Please wait for your turn
+
+                        </p>
+
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+

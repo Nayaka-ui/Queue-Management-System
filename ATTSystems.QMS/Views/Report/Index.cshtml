@@ -1,0 +1,449 @@
+﻿@{
+    ViewData["Title"] = "Reports";
+
+    ViewData["PageTitle"] = "Reports Dashboard";
+
+    ViewData["PageDescription"] =
+        "Queue Analytics";
+}
+
+<!-- FILTER -->
+
+<div class="card shadow-sm border-0 mb-4">
+
+    <div class="card-body">
+
+        <form method="get">
+
+            <div class="row align-items-end">
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+
+                        From Date
+
+                    </label>
+
+                    <input type="date"
+                           name="fromDate"
+                           value="@ViewBag.FromDate"
+                           class="form-control" />
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+
+                        To Date
+
+                    </label>
+
+                    <input type="date"
+                           name="toDate"
+                           value="@ViewBag.ToDate"
+                           class="form-control" />
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+
+                        <i class="bi bi-search"></i>
+
+                        Filter
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- KPI CARDS -->
+
+<div class="row">
+
+    <div class="col-md-2 mb-3">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body">
+
+                <h6>Total Tokens</h6>
+
+                <h2>@ViewBag.TotalTokens</h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-2 mb-3">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body">
+
+                <h6>Waiting</h6>
+
+                <h2 class="text-warning">
+
+                    @ViewBag.WaitingCount
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-2 mb-3">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body">
+
+                <h6>Called</h6>
+
+                <h2 class="text-primary">
+
+                    @ViewBag.CalledCount
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-3 mb-3">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body">
+
+                <h6>Completed</h6>
+
+                <h2 class="text-success">
+
+                    @ViewBag.CompletedCount
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-3 mb-3">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body">
+
+                <h6>Skipped</h6>
+
+                <h2 class="text-danger">
+
+                    @ViewBag.SkippedCount
+
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- REPORT TABLES -->
+
+<div class="row">
+
+    <!-- DEPARTMENT -->
+
+    <div class="col-md-6 mb-4">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-header bg-primary text-white">
+
+                Department-wise Queue
+
+            </div>
+
+            <div class="card-body">
+
+                <table class="table table-hover">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Department</th>
+
+                            <th>Total</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in ViewBag.DepartmentReport)
+                        {
+                            <tr>
+
+                                <td>@item.Department</td>
+
+                                <td>@item.Count</td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- SERVICE -->
+
+    <div class="col-md-6 mb-4">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-header bg-success text-white">
+
+                Service-wise Queue
+
+            </div>
+
+            <div class="card-body">
+
+                <table class="table table-hover">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Service</th>
+
+                            <th>Total</th>
+
+                        </tr>
+
+                    </thead>
+                
+@{
+    int pageSize = 10;
+
+    int totalRecords = Model.Count();
+
+    int totalPages =
+        (int)Math.Ceiling(
+            totalRecords / (double)pageSize);
+}
+
+                    <tbody>
+
+                        @foreach (var item in ViewBag.ServiceReport)
+                        {
+                            <tr>
+
+                                <td>@item.Service</td>
+
+                                <td>@item.Count</td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+              
+<!-- PAGINATION -->
+
+<div class="d-flex
+            justify-content-between
+            align-items-center
+            mt-3">
+
+    <div class="text-muted">
+
+        Total Records:
+        <strong>
+
+            @totalRecords
+
+        </strong>
+
+    </div>
+
+    <nav>
+
+        <ul class="pagination
+                   pagination-sm
+                   mb-0"
+            id="pagination">
+
+        </ul>
+
+    </nav>
+
+</div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+<script>
+  
+const rows =
+    Array.from(
+        document.querySelectorAll(
+            "#departmentTable tr"));
+
+const pageSize = 10;
+
+let currentPage = 1;
+
+function displayTable(page)
+{
+    currentPage = page;
+
+    const start =
+        (page - 1) * pageSize;
+
+    const end =
+        start + pageSize;
+
+    rows.forEach((row, index) =>
+    {
+        row.style.display =
+            index >= start &&
+            index < end
+            ? ""
+            : "none";
+    });
+
+    renderPagination();
+}
+
+function renderPagination()
+{
+    const totalPages =
+        Math.ceil(rows.length / pageSize);
+
+    let html = "";
+
+    // PREVIOUS
+
+    html +=
+        `<li class="page-item
+                    ${currentPage == 1
+                    ? 'disabled'
+                    : ''}">
+
+            <a class="page-link"
+               href="#"
+               onclick="displayTable(
+               ${currentPage - 1})">
+
+               Previous
+
+            </a>
+
+        </li>`;
+
+    // PAGE NUMBERS
+
+    for(let i = 1;
+        i <= totalPages;
+        i++)
+    {
+        html +=
+            `<li class="page-item
+                        ${currentPage == i
+                        ? 'active'
+                        : ''}">
+
+                <a class="page-link"
+                   href="#"
+                   onclick="displayTable(${i})">
+
+                    ${i}
+
+                </a>
+
+            </li>`;
+    }
+
+    // NEXT
+
+    html +=
+        `<li class="page-item
+                    ${currentPage == totalPages
+                    ? 'disabled'
+                    : ''}">
+
+            <a class="page-link"
+               href="#"
+               onclick="displayTable(
+               ${currentPage + 1})">
+
+               Next
+
+            </a>
+
+        </li>`;
+
+    document.getElementById(
+        "pagination").innerHTML =
+        html;
+}
+
+// INITIAL LOAD
+
+displayTable(1);
+
+</script>
+<style>
+
+
+.pagination .page-link
+{
+    border-radius: 8px;
+
+    margin: 0 3px;
+}
+
+.pagination .active .page-link
+{
+    background: #0d6efd;
+
+    border-color: #0d6efd;
+}
+
+</style>

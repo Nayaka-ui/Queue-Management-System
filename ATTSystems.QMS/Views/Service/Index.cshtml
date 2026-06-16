@@ -1,0 +1,770 @@
+﻿@model IEnumerable<ATTSystems.QMS.Models.Service>
+
+@using ATTSystems.QMS.Models
+
+@{
+    ViewData["Title"] = "Services";
+
+    ViewData["PageTitle"] = "Service Master";
+
+    ViewData["PageDescription"] =
+        "Manage Services";
+
+    var departments =
+        ViewBag.Departments as List<Department>;
+}
+
+<div class="card shadow border-0 rounded-4">
+
+    <!-- HEADER -->
+
+    <div class="card-header bg-white border-0 py-3">
+
+        <div class="row g-3 align-items-center">
+
+            <!-- TITLE -->
+
+            <div class="col-12 col-lg-4">
+
+                <h4 class="fw-semibold
+                           mb-1
+                           d-flex
+                           align-items-center">
+
+                    <i class="bi bi-people
+                              text-primary
+                              me-2">
+
+                    </i>
+
+                    Service Master
+
+                </h4>
+
+            </div>
+
+            <!-- SEARCH -->
+
+            <div class="col-md-4">
+
+                <input type="text"
+                       id="searchBox"
+                       class="form-control"
+                       placeholder="Search Services..." />
+
+            </div>
+
+            <!-- ADD -->
+
+            <div class="col-md-4 text-end">
+
+                <button class="btn btn-primary
+                               rounded-pill px-4"
+                        onclick="addService()">
+
+                    <i class="bi bi-plus-circle"></i>
+
+                    Add Service
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- BODY -->
+
+    <div class="card-body">
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success
+                        alert-dismissible fade show">
+
+                @TempData["Success"]
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert">
+
+                </button>
+
+            </div>
+        }
+
+        <!-- TABLE -->
+
+        <div class="table-responsive">
+
+            <table class="table
+                          table-hover
+                          align-middle">
+
+                <thead class="table-light">
+
+                    <tr>
+
+                        <th>ID</th>
+
+                        <th>Service</th>
+
+                        <th>Code</th>
+
+                        <th>Department</th>
+
+                        <th>Avg Time</th>
+
+                        <th>Order</th>
+
+                        <th>Status</th>
+
+                        <th class="text-center">
+
+                            Actions
+
+                        </th>
+
+                    </tr>
+
+                </thead>
+                
+@{
+    int pageSize = 10;
+
+    int totalRecords = Model.Count();
+
+    int totalPages =
+        (int)Math.Ceiling(
+            totalRecords / (double)pageSize);
+}
+
+
+                <tbody>
+
+                    @if (Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+
+                                <td>
+
+                                    <span class="badge bg-dark">
+
+                                        @item.Id
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    <strong>
+
+                                        @item.ServiceName
+
+                                    </strong>
+
+                                </td>
+
+                                <td>
+
+                                    <span class="badge
+                                                 bg-primary">
+
+                                        @item.ServiceCode
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    @item.Department?.DepartmentName
+
+                                </td>
+
+                                <td>
+
+                                    @item.AverageServiceTime mins
+
+                                </td>
+
+                                <td>
+
+                                    <span class="badge
+                                                 bg-secondary">
+
+                                        @item.DisplayOrder
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge
+                                                     rounded-pill
+                                                     bg-success">
+
+                                            Active
+
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge
+                                                     rounded-pill
+                                                     bg-danger">
+
+                                            Inactive
+
+                                        </span>
+                                    }
+
+                                </td>
+
+                                <td class="text-center">
+
+                                    <div class="d-flex
+                                                justify-content-center
+                                                gap-2">
+
+                                        <!-- EDIT -->
+
+                                        <button class="btn btn-sm
+                                                       btn-warning"
+                                                onclick="editService(@item.Id)">
+
+                                            <i class="bi bi-pencil-square">
+
+                                            </i>
+
+                                        </button>
+
+                                        <!-- DELETE -->
+
+                                        <a href="/Service/Delete/@item.Id"
+                                           class="btn btn-sm
+                                                  btn-danger"
+                                           onclick="return confirm(
+                                           'Delete this service?')">
+
+                                            <i class="bi bi-trash">
+
+                                            </i>
+
+                                        </a>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+
+                            <td colspan="8"
+                                class="text-center py-4">
+
+                                <i class="bi bi-inbox
+                                          fs-1 text-muted">
+
+                                </i>
+
+                                <div class="mt-2">
+
+                                    No Services Found
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+         
+<!-- PAGINATION -->
+
+<div class="d-flex
+            justify-content-between
+            align-items-center
+            mt-3">
+
+    <div class="text-muted">
+
+        Total Records:
+        <strong>
+
+            @totalRecords
+
+        </strong>
+
+    </div>
+
+    <nav>
+
+        <ul class="pagination
+                   pagination-sm
+                   mb-0"
+            id="pagination">
+
+        </ul>
+
+    </nav>
+
+</div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- MODAL -->
+
+<div class="modal fade"
+     id="serviceModal"
+     tabindex="-1">
+
+    <div class="modal-dialog
+                modal-lg
+                modal-dialog-centered">
+
+        <div class="modal-content
+                    border-0
+                    rounded-4">
+
+            <form method="post"
+                  action="/Service/Save">
+
+                <!-- HEADER -->
+
+                <div class="modal-header
+                            bg-primary
+                            text-white">
+
+                    <h5 class="modal-title">
+
+                        <i class="bi bi-grid"></i>
+
+                        Service Details
+
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close
+                                   btn-close-white"
+                            data-bs-dismiss="modal">
+
+                    </button>
+
+                </div>
+
+                <!-- BODY -->
+
+                <div class="modal-body">
+
+                    <input type="hidden"
+                           id="Id"
+                           name="Id" />
+
+                    <div class="row">
+
+                        <!-- NAME -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Service Name
+
+                            </label>
+
+                            <input type="text"
+                                   id="ServiceName"
+                                   name="ServiceName"
+                                   class="form-control"
+                                   placeholder="Enter Service Name"
+                                   required />
+
+                        </div>
+
+                        <!-- CODE -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Service Code
+
+                            </label>
+
+                            <input type="text"
+                                   id="ServiceCode"
+                                   name="ServiceCode"
+                                   class="form-control"
+                                   placeholder="Enter Service Code" />
+
+                        </div>
+
+                        <!-- DEPARTMENT -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Department
+
+                            </label>
+
+                            <select id="DepartmentId"
+                                    name="DepartmentId"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+
+                                    Select Department
+
+                                </option>
+
+                                @foreach (var dept in departments)
+                                {
+                                    <option value="@dept.Id">
+
+                                        @dept.DepartmentName
+
+                                    </option>
+                                }
+
+                            </select>
+
+                        </div>
+
+                        <!-- AVG TIME -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Average Service Time (Minutes)
+
+                            </label>
+
+                            <input type="number"
+                                   id="AverageServiceTime"
+                                   name="AverageServiceTime"
+                                   class="form-control"
+                                   placeholder="Enter Minutes" />
+
+                        </div>
+
+                        <!-- DISPLAY ORDER -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Display Order
+
+                            </label>
+
+                            <input type="number"
+                                   id="DisplayOrder"
+                                   name="DisplayOrder"
+                                   class="form-control"
+                                   placeholder="Enter Display Order" />
+
+                        </div>
+
+                        <!-- STATUS -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Status
+
+                            </label>
+
+                            <div class="form-check
+                                        form-switch mt-2">
+
+                                <input type="checkbox"
+                                       id="IsActive"
+                                       name="IsActive"
+                                       class="form-check-input" />
+
+                                <label class="form-check-label">
+
+                                    Active
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- FOOTER -->
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+
+                        Close
+
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary px-4">
+
+                        <i class="bi bi-save"></i>
+
+                        Save Service
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts{
+
+<script>
+
+    // SEARCH
+
+    document.getElementById("searchBox")
+        .addEventListener("keyup", function () {
+
+            var value =
+                this.value.toLowerCase();
+
+            document.querySelectorAll(
+                "tbody tr").forEach(function (row) {
+
+                row.style.display =
+                    row.innerText
+                        .toLowerCase()
+                        .includes(value)
+                        ? ""
+                        : "none";
+            });
+        });
+
+    // ADD
+
+    function addService() {
+
+        document.getElementById("Id").value = 0;
+
+        document.getElementById("ServiceName").value = "";
+
+        document.getElementById("ServiceCode").value = "";
+
+        document.getElementById("DepartmentId").value = "";
+
+        document.getElementById("AverageServiceTime").value = "";
+
+        document.getElementById("DisplayOrder").value = 1;
+
+        document.getElementById("IsActive").checked = true;
+
+        var modal =
+            new bootstrap.Modal(
+                document.getElementById(
+                    'serviceModal'));
+
+        modal.show();
+    }
+
+    // EDIT
+
+    function editService(id) {
+
+        fetch('/Service/GetById?id=' + id)
+
+            .then(response => response.json())
+
+            .then(data => {
+
+                document.getElementById("Id").value =
+                    data.id;
+
+                document.getElementById("ServiceName").value =
+                    data.serviceName;
+
+                document.getElementById("ServiceCode").value =
+                    data.serviceCode;
+
+                document.getElementById("DepartmentId").value =
+                    data.departmentId;
+
+                document.getElementById("AverageServiceTime").value =
+                    data.averageServiceTime;
+
+                document.getElementById("DisplayOrder").value =
+                    data.displayOrder;
+
+                document.getElementById("IsActive").checked =
+                    data.isActive;
+
+                var modal =
+                    new bootstrap.Modal(
+                        document.getElementById(
+                            'serviceModal'));
+
+                modal.show();
+            });
+    }
+
+const rows =
+    Array.from(
+        document.querySelectorAll(
+            "#departmentTable tr"));
+
+const pageSize = 10;
+
+let currentPage = 1;
+
+function displayTable(page)
+{
+    currentPage = page;
+
+    const start =
+        (page - 1) * pageSize;
+
+    const end =
+        start + pageSize;
+
+    rows.forEach((row, index) =>
+    {
+        row.style.display =
+            index >= start &&
+            index < end
+            ? ""
+            : "none";
+    });
+
+    renderPagination();
+}
+
+function renderPagination()
+{
+    const totalPages =
+        Math.ceil(rows.length / pageSize);
+
+    let html = "";
+
+    // PREVIOUS
+
+    html +=
+        `<li class="page-item
+                    ${currentPage == 1
+                    ? 'disabled'
+                    : ''}">
+
+            <a class="page-link"
+               href="#"
+               onclick="displayTable(
+               ${currentPage - 1})">
+
+               Previous
+
+            </a>
+
+        </li>`;
+
+    // PAGE NUMBERS
+
+    for(let i = 1;
+        i <= totalPages;
+        i++)
+    {
+        html +=
+            `<li class="page-item
+                        ${currentPage == i
+                        ? 'active'
+                        : ''}">
+
+                <a class="page-link"
+                   href="#"
+                   onclick="displayTable(${i})">
+
+                    ${i}
+
+                </a>
+
+            </li>`;
+    }
+
+    // NEXT
+
+    html +=
+        `<li class="page-item
+                    ${currentPage == totalPages
+                    ? 'disabled'
+                    : ''}">
+
+            <a class="page-link"
+               href="#"
+               onclick="displayTable(
+               ${currentPage + 1})">
+
+               Next
+
+            </a>
+
+        </li>`;
+
+    document.getElementById(
+        "pagination").innerHTML =
+        html;
+}
+
+// INITIAL LOAD
+
+displayTable(1);
+
+</script>
+<style>
+
+.pagination .page-link
+{
+    border-radius: 8px;
+
+    margin: 0 3px;
+}
+
+.pagination .active .page-link
+{
+    background: #0d6efd;
+
+    border-color: #0d6efd;
+}
+
+</style>
+}

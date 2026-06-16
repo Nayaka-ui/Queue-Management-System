@@ -1,0 +1,94 @@
+﻿
+@model IEnumerable<QueueToken>
+
+@{
+    ViewData["Title"] = "Queue List";
+
+    ViewData["PageTitle"] = "Queue List";
+
+    ViewData["PageDescription"] =
+        "Current Queue Status";
+}
+
+<div class="card shadow-sm border-0">
+
+    <div class="card-body">
+
+        <table class="table table-hover align-middle">
+
+            <thead class="table-light">
+
+                <tr>
+
+                    <th>Token</th>
+
+                    <th>Department</th>
+
+                    <th>Status</th>
+
+                    <th>Issued Time</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @foreach (var item in Model)
+                {
+                    <tr>
+
+                        <td>
+                            <strong>
+                                @item.TokenNumber
+                            </strong>
+                        </td>
+
+                        <td>
+                            @item.Department.DepartmentName
+                        </td>
+
+                        <td>
+
+                            @if (item.StatusId == 1)
+                            {
+                                <span class="badge bg-warning text-dark">
+                                    Waiting
+                                </span>
+                            }
+                            else if (item.StatusId == 2)
+                            {
+                                <span class="badge bg-info">
+                                    Called
+                                </span>
+                            }
+                            else if (item.StatusId == 4)
+                            {
+                                <span class="badge bg-success">
+                                    Completed
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+                            @if (item.IssuedTime == System.DateTime.MinValue)
+                            {
+                                <text></text>
+                            }
+                            else
+                            {
+                                @item.IssuedTime.ToString("hh:mm tt")
+                            }
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>

@@ -1,0 +1,921 @@
+﻿@model IEnumerable<ATTSystems.QMS.Models.User>
+
+@{
+    ViewData["Title"] = "Users"; ViewData["PageTitle"] = "User Master"; ViewData["PageDescription"] = "Manage System Users"; 
+
+    var roles =
+        ViewBag.Roles as List<Role>;
+
+    var departments =
+        ViewBag.Departments as List<Department>;
+}
+
+<div class="card shadow border-0 rounded-4">
+
+    <!-- HEADER -->
+
+    <div class="card-header bg-white border-0 py-3">
+
+        <div class="row g-3 align-items-center">
+
+            <!-- TITLE -->
+
+            <div class="col-12 col-lg-4">
+
+                <h4 class="fw-semibold
+                           mb-1
+                           d-flex
+                           align-items-center">
+
+                    <i class="bi bi-people
+                              text-primary
+                              me-2">
+
+                    </i>
+
+                    User Master
+
+                </h4>
+
+               @*  <small class="text-muted">
+
+                    Manage System Users
+
+                </small> *@
+
+            </div>
+
+            <!-- SEARCH -->
+
+            <div class="col-12 col-lg-4">
+
+                <input type="text"
+                       id="searchBox"
+                       class="form-control"
+                       placeholder="Search Users..." />
+
+            </div>
+
+            <!-- BUTTON -->
+
+            <div class="col-12 col-lg-4 text-lg-end">
+
+                <button class="btn
+                               btn-primary
+                               shadow-sm
+                               rounded-pill
+                               px-4
+                               py-2
+                               add-btn"
+                        onclick="addUser()">
+
+                    <i class="bi bi-plus-circle-fill me-2">
+
+                    </i>
+
+                    Add User
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- BODY -->
+
+    <div class="card-body">
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert
+                        alert-success
+                        alert-dismissible
+                        fade show">
+
+                @TempData["Success"]
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert">
+
+                </button>
+
+            </div>
+        }
+
+        <div class="table-responsive">
+
+            <table class="table
+                          table-hover
+                          align-middle">
+
+                <thead class="table-light">
+
+                    <tr>
+
+                        <th>ID</th>
+
+                        <th>Name</th>
+
+                        <th>Username</th>
+
+                        <th>Role</th>
+
+                        <th>Department</th>
+
+                        <th>Counter</th>
+
+                        <th>Status</th>
+
+                        <th width="150">
+
+                            Actions
+
+                        </th>
+
+                    </tr>
+
+                </thead>
+                @{ int pageSize = 10; int totalRecords = Model.Count(); int totalPages = (int)Math.Ceiling( totalRecords / (double)pageSize); }
+                <tbody id="userTable">
+
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+
+                            <td>
+
+                                <span class="badge
+                                             bg-dark
+                                             rounded-pill">
+
+                                    @item.Id
+
+                                </span>
+
+                            </td>
+
+                            <td class="fw-semibold">
+
+                                @item.FullName
+
+                            </td>
+
+                            <td>
+
+                                @item.Username
+
+                            </td>
+
+                            <td>
+
+                                <span class="badge
+                                             bg-primary">
+
+                                    @item.Role?.RoleName
+
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                @item.Department?.DepartmentName
+
+                            </td>
+
+                            <td>
+
+                                <span class="badge
+                                             bg-info">
+
+                                    @item.CounterNumber
+
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge
+                                                 bg-success
+                                                 rounded-pill">
+
+                                        Active
+
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge
+                                                 bg-danger
+                                                 rounded-pill">
+
+                                        Inactive
+
+                                    </span>
+                                }
+
+                            </td>
+
+                            <td>
+
+                                <div class="d-flex gap-2">
+
+                                    <!-- EDIT -->
+
+                                    <button class="btn
+                                                   btn-warning
+                                                   btn-sm
+                                                   rounded-circle
+                                                   action-btn"
+                                            onclick="editUser(@item.Id)">
+
+                                        <i class="bi bi-pencil-square">
+
+                                        </i>
+
+                                    </button>
+
+                                    <!-- DELETE -->
+
+                                    <a href="/User/Delete/@item.Id"
+                                       class="btn
+                                              btn-danger
+                                              btn-sm
+                                              rounded-circle
+                                              action-btn"
+                                       onclick="return confirm(
+                                       'Delete this user?')">
+
+                                        <i class="bi bi-trash">
+
+                                        </i>
+
+                                    </a>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+        
+<!-- PAGINATION -->
+
+<div class="d-flex
+            justify-content-between
+            align-items-center
+            mt-3">
+
+    <div class="text-muted">
+
+        Total Records:
+        <strong>
+
+            @totalRecords
+
+        </strong>
+
+    </div>
+
+    <nav>
+
+        <ul class="pagination
+                   pagination-sm
+                   mb-0"
+            id="pagination">
+
+        </ul>
+
+    </nav>
+
+</div>
+
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- MODAL -->
+
+<div class="modal fade"
+     id="userModal"
+     tabindex="-1">
+
+    <div class="modal-dialog
+                modal-xl
+                modal-dialog-centered">
+
+        <div class="modal-content
+                    border-0
+                    rounded-4">
+
+            <form method="post"
+                  action="/User/Save">
+
+                <!-- HEADER -->
+
+                <div class="modal-header
+                            bg-primary
+                            text-white">
+
+                    <h5 class="modal-title">
+
+                        <i class="bi bi-people">
+
+                        </i>
+
+                        User Details
+
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close
+                                   btn-close-white"
+                            data-bs-dismiss="modal">
+
+                    </button>
+
+                </div>
+
+                <!-- BODY -->
+
+                <div class="modal-body p-4">
+
+                    <input type="hidden"
+                           id="Id"
+                           name="Id" />
+
+                    <div class="row">
+
+                        <!-- FULL NAME -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Full Name
+
+                            </label>
+
+                            <input type="text"
+                                   id="FullName"
+                                   name="FullName"
+                                   class="form-control"
+                                   placeholder="Enter Full Name"
+                                   required />
+
+                        </div>
+
+                        <!-- USERNAME -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Username
+
+                            </label>
+
+                            <input type="text"
+                                   id="Username"
+                                   name="Username"
+                                   class="form-control"
+                                   placeholder="Enter Username"
+                                   required />
+
+                        </div>
+
+                        <!-- PASSWORD -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Password
+
+                            </label>
+
+                            <input type="text"
+                                   id="PasswordHash"
+                                   name="PasswordHash"
+                                   class="form-control"
+                                   placeholder="Enter Password"
+                                   required />
+
+                        </div>
+
+                        <!-- ROLE -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Role
+
+                            </label>
+
+                            <select id="RoleId"
+                                    name="RoleId"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+
+                                    Select Role
+
+                                </option>
+
+                                @foreach (var role in roles)
+                                {
+                                    <option value="@role.Id">
+
+                                        @role.RoleName
+
+                                    </option>
+                                }
+
+                            </select>
+
+                        </div>
+
+                        <!-- DEPARTMENT -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Department
+
+                            </label>
+
+                            <select id="DepartmentId"
+                                    name="DepartmentId"
+                                    class="form-select">
+
+                                <option value="">
+
+                                    Select Department
+
+                                </option>
+
+                                @foreach (var dept in departments)
+                                {
+                                    <option value="@dept.Id">
+
+                                        @dept.DepartmentName
+
+                                    </option>
+                                }
+
+                            </select>
+
+                        </div>
+
+                        <!-- COUNTER -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Counter Number
+
+                            </label>
+
+                            <input type="text"
+                                   id="CounterNumber"
+                                   name="CounterNumber"
+                                   class="form-control"
+                                   placeholder="Enter Counter Number" />
+
+                        </div>
+
+                        <!-- STATUS -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label fw-semibold">
+
+                                Status
+
+                            </label>
+
+                            <div class="form-check
+                                        form-switch mt-2">
+
+                                <input type="hidden"
+                                       id="IsActiveHidden"
+                                       name="IsActive"
+                                       value="false" />
+
+                                <input type="checkbox"
+                                       id="IsActiveCheckbox"
+                                       class="form-check-input" />
+
+                                <label class="form-check-label">
+
+                                    Active
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- FOOTER -->
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+
+                        Close
+
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary px-4">
+
+                        <i class="bi bi-save">
+
+                        </i>
+
+                        Save User
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts{
+
+<script>
+ 
+const rows =
+    Array.from(
+        document.querySelectorAll(
+            "#departmentTable tr"));
+
+const pageSize = 10;
+
+let currentPage = 1;
+
+function displayTable(page)
+{
+    currentPage = page;
+
+    const start =
+        (page - 1) * pageSize;
+
+    const end =
+        start + pageSize;
+
+    rows.forEach((row, index) =>
+    {
+        row.style.display =
+            index >= start &&
+            index < end
+            ? ""
+            : "none";
+    });
+
+    renderPagination();
+}
+
+function renderPagination()
+{
+    const totalPages =
+        Math.ceil(rows.length / pageSize);
+
+    let html = "";
+
+    // PREVIOUS
+
+    html +=
+        `<li class="page-item
+                    ${currentPage == 1
+                    ? 'disabled'
+                    : ''}">
+
+            <a class="page-link"
+               href="#"
+               onclick="displayTable(
+               ${currentPage - 1})">
+
+               Previous
+
+            </a>
+
+        </li>`;
+
+    // PAGE NUMBERS
+
+    for(let i = 1;
+        i <= totalPages;
+        i++)
+    {
+        html +=
+            `<li class="page-item
+                        ${currentPage == i
+                        ? 'active'
+                        : ''}">
+
+                <a class="page-link"
+                   href="#"
+                   onclick="displayTable(${i})">
+
+                    ${i}
+
+                </a>
+
+            </li>`;
+    }
+
+    // NEXT
+
+    html +=
+        `<li class="page-item
+                    ${currentPage == totalPages
+                    ? 'disabled'
+                    : ''}">
+
+            <a class="page-link"
+               href="#"
+               onclick="displayTable(
+               ${currentPage + 1})">
+
+               Next
+
+            </a>
+
+        </li>`;
+
+    document.getElementById(
+        "pagination").innerHTML =
+        html;
+}
+
+// INITIAL LOAD
+
+displayTable(1);
+
+
+    // SEARCH
+
+    document.getElementById("searchBox")
+        .addEventListener("keyup", function ()
+        {
+            var value =
+                this.value.toLowerCase();
+
+            document.querySelectorAll(
+                "#userTable tr")
+
+                .forEach(function (row)
+                {
+                    row.style.display =
+                        row.innerText
+                            .toLowerCase()
+                            .includes(value)
+                            ? ""
+                            : "none";
+                });
+        });
+
+    // CHECKBOX
+
+    document.getElementById(
+        'IsActiveCheckbox')
+
+        .addEventListener('change',
+        function ()
+        {
+            document.getElementById(
+                'IsActiveHidden').value =
+                this.checked
+                ? 'true'
+                : 'false';
+        });
+
+    // ADD USER
+
+    function addUser()
+    {
+        document.getElementById("Id").value = 0;
+
+        document.getElementById("FullName").value = "";
+
+        document.getElementById("Username").value = "";
+
+        document.getElementById("PasswordHash").value = "";
+
+        document.getElementById("RoleId").value = "";
+
+        document.getElementById("DepartmentId").value = "";
+
+        document.getElementById("CounterNumber").value = "";
+
+        document.getElementById(
+            "IsActiveCheckbox").checked = true;
+
+        document.getElementById(
+            "IsActiveHidden").value = "true";
+
+        var modal =
+            new bootstrap.Modal(
+                document.getElementById(
+                    'userModal'));
+
+        modal.show();
+    }
+
+    // EDIT USER
+
+    function editUser(id)
+    {
+        fetch('/User/GetById?id=' + id)
+
+            .then(response => response.json())
+
+            .then(data =>
+            {
+                document.getElementById("Id").value =
+                    data.id;
+
+                document.getElementById("FullName").value =
+                    data.fullName;
+
+                document.getElementById("Username").value =
+                    data.username;
+
+                document.getElementById("PasswordHash").value =
+                    data.passwordHash;
+
+                document.getElementById("RoleId").value =
+                    data.roleId;
+
+                document.getElementById("DepartmentId").value =
+                    data.departmentId;
+
+                document.getElementById("CounterNumber").value =
+                    data.counterNumber;
+
+                var isActive =
+                    data.isActive === true
+                    ||
+                    data.isActive === "true";
+
+                document.getElementById(
+                    "IsActiveCheckbox").checked =
+                    isActive;
+
+                document.getElementById(
+                    "IsActiveHidden").value =
+                    isActive
+                    ? "true"
+                    : "false";
+
+                var modal =
+                    new bootstrap.Modal(
+                        document.getElementById(
+                            'userModal'));
+
+                modal.show();
+            });
+    }
+
+</script>
+
+<style>
+
+    .card
+    {
+        border-radius: 18px;
+    }
+
+    .modal-content
+    {
+        border-radius: 20px;
+    }
+
+    .table td,
+    .table th
+    {
+        vertical-align: middle;
+
+        white-space: nowrap;
+    }
+
+    .form-control,
+    .form-select
+    {
+        border-radius: 10px;
+    }
+
+    .btn
+    {
+        border-radius: 10px;
+    }
+
+    .add-btn
+    {
+        background: linear-gradient(
+            135deg,
+            #0d6efd,
+            #0b5ed7);
+
+        border: none;
+
+        font-weight: 600;
+
+        transition: 0.3s;
+    }
+
+    .add-btn:hover
+    {
+        transform: translateY(-2px);
+
+        box-shadow:
+            0 8px 20px rgba(
+                13,
+                110,
+                253,
+                0.3);
+    }
+
+    .action-btn
+    {
+        width: 34px;
+
+        height: 34px;
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+    }
+
+    .table-hover tbody tr:hover
+    {
+        background: #f8f9fa;
+    }
+
+    @@media(max-width:768px)
+    {
+        .table
+        {
+            font-size: 13px;
+        }
+
+        .btn
+        {
+            width: 100%;
+        }
+
+        .modal-dialog
+        {
+            margin: 10px;
+        }
+    }
+ 
+.pagination .page-link
+{
+    border-radius: 8px;
+
+    margin: 0 3px;
+}
+
+.pagination .active .page-link
+{
+    background: #0d6efd;
+
+    border-color: #0d6efd;
+}
+
+</style>
+
+}

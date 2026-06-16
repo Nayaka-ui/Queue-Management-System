@@ -1,0 +1,84 @@
+﻿@using ATTSystems.QMS.ViewModels
+
+@model ATTSystems.QMS.ViewModels.LoginViewModel
+
+@{
+    Layout = "~/Views/Shared/_LoginLayout.cshtml";
+}
+
+<div class="card login-card">
+
+    <div class="card-body p-5">
+
+        <div class="text-center mb-4">
+
+            <h2 class="system-title">
+                QMS
+            </h2>
+
+            <p class="text-muted">
+                Queue Management System
+            </p>
+
+        </div>
+
+        <form asp-action="Login" method="post">
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Username
+                </label>
+
+                <input asp-for="Username"
+                       class="form-control" />
+
+                <span asp-validation-for="Username"
+                      class="text-danger"></span>
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Password
+                </label>
+
+                <input asp-for="Password"
+                       type="password"
+                       class="form-control" />
+
+                <span asp-validation-for="Password"
+                      class="text-danger"></span>
+
+            </div>
+
+            <div class="form-check mb-3">
+
+                <input asp-for="RememberMe"
+                       class="form-check-input" />
+
+                <label class="form-check-label">
+                    Remember Me
+                </label>
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary w-100">
+
+                Login
+
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

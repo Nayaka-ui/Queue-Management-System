@@ -1,0 +1,950 @@
+﻿@model IEnumerable<ATTSystems.QMS.Models.Terminal>
+
+@{
+    ViewData["Title"] = "Terminal Management";
+
+    ViewData["PageTitle"] = "Terminal Management";
+
+    ViewData["PageDescription"] =
+        "Manage Computer Terminals";
+}
+
+<div class="card shadow border-0 rounded-4">
+
+    <!-- HEADER -->
+
+    <div class="card-header bg-white border-0 py-3">
+
+        <div class="row g-3 align-items-center">
+
+            <!-- TITLE -->
+
+            <div class="col-12 col-lg-4">
+
+                <h4 class="fw-semibold
+                           mb-1
+                           d-flex
+                           align-items-center">
+
+                    <i class="bi bi-people
+                              text-primary
+                              me-2">
+
+                    </i>
+
+                    Terminal Master
+
+                </h2>
+
+                @* <small class="text-muted">
+
+                    Manage Counter PCs & Displays
+
+                </small> *@
+
+            </div>
+
+            <div class="col-md-4">
+
+                <input type="text"
+                       id="searchInput"
+                       class="form-control
+                              form-control-lg"
+                       placeholder="Search Terminals...">
+
+            </div>
+
+            <div class="col-md-4 text-end">
+
+                <button class="btn
+                               btn-primary
+                               btn-lg
+                               rounded-pill
+                               px-4"
+                        onclick="addTerminal()">
+
+                    <i class="bi bi-plus-circle">
+
+                    </i>
+
+                    Add Terminal
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- BODY -->
+
+    <div class="card-body pt-0">
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert
+                        alert-success
+                        alert-dismissible
+                        fade show">
+
+                @TempData["Success"]
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert">
+
+                </button>
+
+            </div>
+        }
+
+        <div class="table-responsive">
+
+            <table class="table
+                          table-hover
+                          align-middle">
+
+                <thead class="table-light">
+
+                    <tr>
+
+                        <th width="80">
+
+                            ID
+
+                        </th>
+
+                        <th>
+
+                            Terminal
+
+                        </th>
+
+                        <th>
+
+                            MAC Address
+
+                        </th>
+
+                        <th>
+
+                            IP Address
+
+                        </th>
+
+                        <th>
+
+                            Department
+
+                        </th>
+
+                        <th>
+
+                            Counter
+
+                        </th>
+
+                        <th>
+
+                            Device Type
+
+                        </th>
+
+                        <th>
+
+                            Status
+
+                        </th>
+
+                        <th width="150">
+
+                            Actions
+
+                        </th>
+
+                    </tr>
+
+                </thead>
+            
+@{
+    int pageSize = 10;
+
+    int totalRecords = Model.Count();
+
+    int totalPages =
+        (int)Math.Ceiling(
+            totalRecords / (double)pageSize);
+}
+
+
+                <tbody id="terminalTable">
+
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+
+                            <td>
+
+                                <span class="badge
+                                             bg-dark">
+
+                                    @item.Id
+
+                                </span>
+
+                            </td>
+
+                            <td class="fw-semibold">
+
+                                <i class="bi bi-pc-display-horizontal
+                                          text-primary">
+
+                                </i>
+
+                                @item.TerminalName
+
+                            </td>
+
+                            <td>
+
+                                <span class="text-muted">
+
+                                    @item.MacAddress
+
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                <span class="badge
+                                             bg-info">
+
+                                    @item.IpAddress
+
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                @item.Department?.DepartmentName
+
+                            </td>
+
+                            <td>
+
+                                @item.Counter?.CounterName
+
+                            </td>
+
+                            <td>
+
+                                @if(item.DeviceType == "Counter")
+                                {
+                                    <span class="badge
+                                                 bg-primary">
+
+                                        Counter
+
+                                    </span>
+                                }
+                                else if(item.DeviceType == "Queue Display")
+                                {
+                                    <span class="badge
+                                                 bg-success">
+
+                                        Queue Display
+
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge
+                                                 bg-warning
+                                                 text-dark">
+
+                                        Kiosk
+
+                                    </span>
+                                }
+
+                            </td>
+
+                            <td>
+
+                                @if(item.IsActive)
+                                {
+                                    <span class="badge
+                                                 bg-success
+                                                 rounded-pill">
+
+                                        Online
+
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge
+                                                 bg-danger
+                                                 rounded-pill">
+
+                                        Offline
+
+                                    </span>
+                                }
+
+                            </td>
+
+                            <td>
+
+                                <button class="btn
+                                               btn-warning
+                                               btn-sm
+                                               rounded-circle"
+                                        onclick="editTerminal(@item.Id)">
+
+                                    <i class="bi bi-pencil-square">
+
+                                    </i>
+
+                                </button>
+
+                                <a href="/Terminal/Delete/@item.Id"
+                                   class="btn
+                                          btn-danger
+                                          btn-sm
+                                          rounded-circle"
+                                   onclick="return confirm(
+                                   'Delete terminal?')">
+
+                                    <i class="bi bi-trash">
+
+                                    </i>
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+  
+<!-- PAGINATION -->
+
+<div class="d-flex
+            justify-content-between
+            align-items-center
+            mt-3">
+
+    <div class="text-muted">
+
+        Total Records:
+        <strong>
+
+            @totalRecords
+
+        </strong>
+
+    </div>
+
+    <nav>
+
+        <ul class="pagination
+                   pagination-sm
+                   mb-0"
+            id="pagination">
+
+        </ul>
+
+    </nav>
+
+</div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- MODAL -->
+
+<div class="modal fade"
+     id="terminalModal">
+
+    <div class="modal-dialog
+                modal-xl
+                modal-dialog-centered">
+
+        <div class="modal-content
+                    border-0
+                    shadow-lg">
+
+            <form method="post"
+                  action="/Terminal/Save">
+
+                <!-- HEADER -->
+
+                <div class="modal-header
+                            bg-primary
+                            text-white
+                            border-0">
+
+                    <h4 class="modal-title">
+
+                        <i class="bi bi-pc-display">
+
+                        </i>
+
+                        Terminal Details
+
+                    </h4>
+
+                    <button type="button"
+                            class="btn-close
+                                   btn-close-white"
+                            data-bs-dismiss="modal">
+
+                    </button>
+
+                </div>
+
+                <!-- BODY -->
+
+                <div class="modal-body p-4">
+
+                    <input type="hidden"
+                           id="Id"
+                           name="Id">
+
+                    <div class="row">
+
+                        <!-- TERMINAL -->
+
+                        <div class="col-md-6 mb-4">
+
+                            <label class="form-label
+                                          fw-semibold">
+
+                                Terminal Name
+
+                            </label>
+
+                            <input type="text"
+                                   id="TerminalName"
+                                   name="TerminalName"
+                                   class="form-control
+                                          form-control-lg"
+                                   placeholder="Enter Terminal Name"
+                                   required>
+
+                        </div>
+
+                        <!-- DEVICE TYPE -->
+
+                        <div class="col-md-6 mb-4">
+
+                            <label class="form-label
+                                          fw-semibold">
+
+                                Device Type
+
+                            </label>
+
+                            <select id="DeviceType"
+                                    name="DeviceType"
+                                    class="form-select
+                                           form-select-lg">
+
+                                <option value="Counter">
+
+                                    Counter
+
+                                </option>
+
+                                <option value="Queue Display">
+
+                                    Queue Display
+
+                                </option>
+
+                                <option value="Kiosk">
+
+                                    Kiosk
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- MAC -->
+
+                        <div class="col-md-6 mb-4">
+
+                            <label class="form-label
+                                          fw-semibold">
+
+                                MAC Address
+
+                            </label>
+
+                            <input type="text"
+                                   id="MacAddress"
+                                   name="MacAddress"
+                                   class="form-control
+                                          form-control-lg"
+                                   placeholder="00-11-22-33-44-55">
+
+                        </div>
+
+                        <!-- IP -->
+
+                        <div class="col-md-6 mb-4">
+
+                            <label class="form-label
+                                          fw-semibold">
+
+                                IP Address
+
+                            </label>
+
+                            <input type="text"
+                                   id="IpAddress"
+                                   name="IpAddress"
+                                   class="form-control
+                                          form-control-lg"
+                                   placeholder="192.168.1.10">
+
+                        </div>
+
+                        <!-- DEPARTMENT -->
+
+                        <div class="col-md-6 mb-4">
+
+                            <label class="form-label
+                                          fw-semibold">
+
+                                Department
+
+                            </label>
+
+                            <select id="DepartmentId"
+                                    name="DepartmentId"
+                                    class="form-select
+                                           form-select-lg">
+
+                                <option value="">
+
+                                    Select Department
+
+                                </option>
+
+                                @foreach (var dept
+                                    in ViewBag.Departments)
+                                {
+                                    <option value="@dept.Id">
+
+                                        @dept.DepartmentName
+
+                                    </option>
+                                }
+
+                            </select>
+
+                        </div>
+
+                        <!-- COUNTER -->
+
+                        <div class="col-md-6 mb-4">
+
+                            <label class="form-label
+                                          fw-semibold">
+
+                                Counter
+
+                            </label>
+
+                            <select id="CounterId"
+                                    name="CounterId"
+                                    class="form-select
+                                           form-select-lg">
+
+                                <option value="">
+
+                                    Select Counter
+
+                                </option>
+
+                                @foreach (var counter
+                                    in ViewBag.Counters)
+                                {
+                                    <option value="@counter.Id">
+
+                                        @counter.CounterName
+
+                                    </option>
+                                }
+
+                            </select>
+
+                        </div>
+
+                        <!-- STATUS -->
+
+                        <div class="col-md-6 mb-4">
+
+                            <label class="form-label
+                                          fw-semibold">
+
+                                Status
+
+                            </label>
+
+                            <div class="form-check
+                                        form-switch
+                                        mt-2">
+
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       id="IsActive"
+                                       name="IsActive"
+                                       value="true">
+
+                                <input type="hidden"
+                                       name="IsActive"
+                                       value="false">
+
+                                <label class="form-check-label">
+
+                                    Active
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- FOOTER -->
+
+                <div class="modal-footer border-0">
+
+                    <button type="button"
+                            class="btn
+                                   btn-secondary
+                                   px-4"
+                            data-bs-dismiss="modal">
+
+                        Close
+
+                    </button>
+
+                    <button type="submit"
+                            class="btn
+                                   btn-primary
+                                   px-4">
+
+                        <i class="bi bi-save">
+
+                        </i>
+
+                        Save Terminal
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts{
+
+<script>
+
+    // SEARCH
+
+    document.getElementById(
+        "searchInput")
+
+        .addEventListener("keyup",
+        function ()
+        {
+            var value =
+                this.value.toLowerCase();
+
+            var rows =
+                document.querySelectorAll(
+                    "#terminalTable tr");
+
+            rows.forEach(function(row)
+            {
+                row.style.display =
+                    row.innerText
+                        .toLowerCase()
+                        .includes(value)
+                        ? ""
+                        : "none";
+            });
+        });
+
+    // ADD
+
+    function addTerminal()
+    {
+        document.getElementById(
+            "Id").value = 0;
+
+        document.getElementById(
+            "TerminalName").value = "";
+
+        document.getElementById(
+            "MacAddress").value = "";
+
+        document.getElementById(
+            "IpAddress").value = "";
+
+        document.getElementById(
+            "DepartmentId").value = "";
+
+        document.getElementById(
+            "CounterId").value = "";
+
+        document.getElementById(
+            "DeviceType").value = "Counter";
+
+        document.getElementById(
+            "IsActive").checked = true;
+
+        var modal =
+            new bootstrap.Modal(
+                document.getElementById(
+                    'terminalModal'));
+
+        modal.show();
+    }
+
+    // EDIT
+
+    function editTerminal(id)
+    {
+        fetch('/Terminal/GetById?id=' + id)
+
+        .then(response => response.json())
+
+        .then(data =>
+        {
+            document.getElementById(
+                "Id").value =
+                data.id;
+
+            document.getElementById(
+                "TerminalName").value =
+                data.terminalName;
+
+            document.getElementById(
+                "MacAddress").value =
+                data.macAddress;
+
+            document.getElementById(
+                "IpAddress").value =
+                data.ipAddress;
+
+            document.getElementById(
+                "DepartmentId").value =
+                data.departmentId;
+
+            document.getElementById(
+                "CounterId").value =
+                data.counterId;
+
+            document.getElementById(
+                "DeviceType").value =
+                data.deviceType;
+
+            document.getElementById(
+                "IsActive").checked =
+                data.isActive;
+
+            var modal =
+                new bootstrap.Modal(
+                    document.getElementById(
+                        'terminalModal'));
+
+            modal.show();
+        });
+    }
+   
+const rows =
+    Array.from(
+        document.querySelectorAll(
+            "#departmentTable tr"));
+
+const pageSize = 10;
+
+let currentPage = 1;
+
+function displayTable(page)
+{
+    currentPage = page;
+
+    const start =
+        (page - 1) * pageSize;
+
+    const end =
+        start + pageSize;
+
+    rows.forEach((row, index) =>
+    {
+        row.style.display =
+            index >= start &&
+            index < end
+            ? ""
+            : "none";
+    });
+
+    renderPagination();
+}
+
+function renderPagination()
+{
+    const totalPages =
+        Math.ceil(rows.length / pageSize);
+
+    let html = "";
+
+    // PREVIOUS
+
+    html +=
+        `<li class="page-item
+                    ${currentPage == 1
+                    ? 'disabled'
+                    : ''}">
+
+            <a class="page-link"
+               href="#"
+               onclick="displayTable(
+               ${currentPage - 1})">
+
+               Previous
+
+            </a>
+
+        </li>`;
+
+    // PAGE NUMBERS
+
+    for(let i = 1;
+        i <= totalPages;
+        i++)
+    {
+        html +=
+            `<li class="page-item
+                        ${currentPage == i
+                        ? 'active'
+                        : ''}">
+
+                <a class="page-link"
+                   href="#"
+                   onclick="displayTable(${i})">
+
+                    ${i}
+
+                </a>
+
+            </li>`;
+    }
+
+    // NEXT
+
+    html +=
+        `<li class="page-item
+                    ${currentPage == totalPages
+                    ? 'disabled'
+                    : ''}">
+
+            <a class="page-link"
+               href="#"
+               onclick="displayTable(
+               ${currentPage + 1})">
+
+               Next
+
+            </a>
+
+        </li>`;
+
+    document.getElementById(
+        "pagination").innerHTML =
+        html;
+}
+
+// INITIAL LOAD
+
+displayTable(1);
+
+</script>
+
+<style>
+
+    .card
+    {
+        border-radius: 18px;
+    }
+
+    .modal-content
+    {
+        border-radius: 20px;
+    }
+
+    .btn
+    {
+        border-radius: 10px;
+    }
+
+    .form-control,
+    .form-select
+    {
+        border-radius: 10px;
+    }
+
+    .table td,
+    .table th
+    {
+        vertical-align: middle;
+    }
+
+    .table-hover tbody tr:hover
+    {
+        background: #f8f9fa;
+    }
+
+.pagination .page-link
+{
+    border-radius: 8px;
+
+    margin: 0 3px;
+}
+
+.pagination .active .page-link
+{
+    background: #0d6efd;
+
+    border-color: #0d6efd;
+}
+
+</style>
+
+}
