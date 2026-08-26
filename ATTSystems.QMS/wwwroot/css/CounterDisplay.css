@@ -1,0 +1,56 @@
+﻿body {
+    margin: 0;
+    background: #001f54;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+}
+
+.counter-container {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.hospital-header {
+    height: 80px;
+    background: #0052cc;
+    color: white;
+    font-size: 36px;
+    font-weight: bold;
+    text-align: center;
+    line-height: 80px;
+}
+
+.counter-name {
+    height: 120px;
+    background: #ff6b00;
+    color: white;
+    font-size: 60px;
+    font-weight: bold;
+    text-align: center;
+    line-height: 120px;
+}
+
+.token-box {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: white;
+}
+
+#currentToken {
+    font-size: 180px;
+    font-weight: bold;
+    color: #d90429;
+}
+
+.status-box {
+    height: 100px;
+    background: #28a745;
+    color: white;
+    font-size: 50px;
+    font-weight: bold;
+    text-align: center;
+    line-height: 100px;
+}

@@ -42,4 +42,6 @@ public partial class Department
 
     [InverseProperty("Department")]
     public virtual ICollection<User> Users { get; set; } = new List<User>();
+    public virtual ICollection<Doctor> Doctors { get; set; } = new List<Doctor>();
+
 }

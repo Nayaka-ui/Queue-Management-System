@@ -1,17 +1,19 @@
 using ATTSystems.QMS.Data;
 using ATTSystems.QMS.Hubs;
-using Microsoft.EntityFrameworkCore;
+using ATTSystems.QMS.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddSignalR();
+
 builder.Services.AddAuthentication(
     CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -20,9 +22,10 @@ builder.Services.AddAuthentication(
         options.AccessDeniedPath = "/Account/AccessDenied";
     });
 builder.Services.AddAuthorization();
+builder.Services.AddScoped<QueueService>();
 
 var app = builder.Build();
-app.MapHub<QueueHub>("/queueHub");
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
@@ -44,5 +47,5 @@ app.MapControllerRoute(
     pattern: "{controller=Account}/{action=Login}/{id?}")
     .WithStaticAssets();
 
-
+app.MapHub<QueueHub>("/queueHub");
 app.Run();

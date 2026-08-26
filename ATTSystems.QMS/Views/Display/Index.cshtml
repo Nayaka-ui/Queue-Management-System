@@ -33,8 +33,7 @@
 
     <!-- ICONS -->
 
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <style>
 
@@ -321,7 +320,7 @@
                 font-size: 26px;
             }
         }
-        ```html id="j5ln68"
+       
 html,
 body
 {
@@ -358,18 +357,7 @@ body
     height: 20%;
 }
 
-/* SERVING CARD */
 
-.serving-card
-{
-    min-height: 240px;
-
-    display: flex;
-
-    flex-direction: column;
-
-    justify-content: center;
-}
 
 /* WAITING */
 
@@ -396,9 +384,33 @@ body
 
     justify-content: center;
 }
-```
+            
+            .serving-card {
+                height: 180px;
+                border-radius: 18px;
+                background: linear-gradient( 135deg, #2563eb, #1d4ed8);
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                box-shadow: 0 8px 25px rgba(0,0,0,0.35);
+            }
 
-    </style>
+            .counter-name {
+                font-size: 24px;
+                font-weight: 700;
+                color: #facc15;
+                margin-bottom: 10px;
+            }
+
+            .token-number {
+                font-size: 52px;
+                font-weight: bold;
+                color: white;
+            }
+
+            
+        </style>
 
 </head>
 
@@ -470,130 +482,90 @@ body
 
         </div>
 
-        <div class="row h-100">
+            
+                <div class="row g-3">
 
-            @foreach (var item in ViewBag.ServingQueues)
-            {
-                <div class="col-md-4 mb-3">
+                @foreach (var item in ViewBag.ServingQueues ?? new List<object>())
+                    {
+                        <div class="col-2">
 
-                    <div class="serving-card h-100">
+                            <div class="serving-card">
 
-                        @if(item.PriorityType == "Emergency")
-                        {
-                            <div class="badge
-                                        bg-danger
-                                        blink
-                                        mb-2">
+                                <div class="counter-name">
 
-                                EMERGENCY
+                                COUNTER @item.CounterId
+
+                                </div>
+
+                                <div class="token-number">
+
+                                @item.TokenNumber
+
+                                </div>
 
                             </div>
-                        }
-
-                        <div class="token">
-
-                            @item.TokenNumber
 
                         </div>
-
-                        <div class="counter">
-
-                            <i class="bi bi-pc-display">
-
-                            </i>
-
-                            @item.Counter?.CounterName
-
-                        </div>
-
-                        <div class="status">
-
-                            NOW SERVING
-
-                        </div>
-
-                    </div>
+                    }
 
                 </div>
-            }
-
-        </div>
+            
 
     </div>
 
     <!-- NEXT WAITING -->
+       
+            <div class="row mt-4">
 
-    <div class="waiting-section mt-3">
+                <div class="col-md-8">
 
-        <div class="section-title">
+                    <div class="queue-panel">
 
-            <i class="bi bi-hourglass-split">
+                        <h3>
+                        NEXT WAITING TOKENS
+                        </h3>
 
-            </i>
+                        <div class="waiting-grid">
 
-            NEXT 5 WAITING TOKENS
+                        @foreach (var item in ViewBag.WaitingQueues)
+                            {
+                                <div class="waiting-token">
 
-        </div>
+                                @item.TokenNumber
 
-        <div class="row g-3">
-
-            @foreach (var item in ViewBag.WaitingQueues)
-            {
-                <div class="col-md-2 col-6">
-
-                    <div class="waiting-card">
-
-                        <div class="waiting-token">
-
-                            @item.TokenNumber
+                                </div>
+                            }
 
                         </div>
 
                     </div>
 
                 </div>
-            }
 
-        </div>
+                <div class="col-md-4">
 
-    </div>
+                    <div class="queue-panel">
 
-    <!-- SKIPPED -->
+                        <h3>
+                        SKIPPED TOKENS
+                        </h3>
 
-    <div class="skipped-section mt-4">
-
-        <div class="section-title">
-
-            <i class="bi bi-skip-forward-fill">
-
-            </i>
-
-            SKIPPED TOKENS
-
-        </div>
-
-        <div class="row g-3">
-
-            @foreach (var item in ViewBag.SkippedQueues)
-            {
-                <div class="col-md-2 col-6">
-
-                    <div class="skipped-card">
-
-                        <div class="skipped-token">
+                    @foreach (var item in ViewBag.SkippedQueues)
+                        {
+                            <div class="skipped-token">
 
                             @item.TokenNumber
 
-                        </div>
+                            </div>
+                        }
 
                     </div>
 
                 </div>
-            }
 
-        </div>
-
-    </div>
+            </div>
+        
+  
 
 </div>
 

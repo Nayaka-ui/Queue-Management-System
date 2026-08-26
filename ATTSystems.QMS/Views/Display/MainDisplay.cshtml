@@ -1,0 +1,77 @@
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hospital Queue Display</title>
+    <link href="~/css/display.css" rel="stylesheet" />
+</head>
+<body>
+
+    <!-- ========= HEADER ========= -->
+    <header class="display-header">
+        <div class="header-left">
+            <img src="~/images/shared image.png"
+                 alt="QSoft Logo" class="header-logo" />
+        </div>
+        <div class="header-center">
+            <span><i class="fas fa-hospital-alt" style="color: #ffd966; margin-right: 12px;"></i>HOSPITAL QMS</span>
+            <h2><i class="fas fa-arrow-right" style="color: #ffd966;"></i> smart queue · live board</h2>
+        </div>
+        <div class="header-right">
+            <div id="currentTime">12:00</div>
+            <div class="current-date" id="currentDate">Monday, 19 Jun 2026</div>
+        </div>
+    </header>
+
+    <!-- ========= MAIN ========= -->
+    <div class="display-layout">
+
+        <!-- VIDEO PANEL -->
+        <div class="video-panel">
+            <video id="bgVideo" autoplay muted loop playsinline>
+                <!-- sample video (colorful abstract) -->
+                <source src="~/videos/hospital-bg.mp4" type="video/mp4" />                
+                <!-- fallback: if video fails, show gradient -->
+            </video>
+        </div>
+
+        <!-- QUEUE PANEL -->
+        <div class="called-panel">
+            <div class="panel-title">
+                <i class="fas fa-phone-volume"></i> SERVING QUEUES <i class="fas fa-phone-volume"></i>
+            </div>
+            <div class="table-wrapper">
+                <table class="queue-table">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-ticket-alt"></i> Token</th>
+                            <th><i class="fas fa-clock"></i> Arrival</th>
+                            <th><i class="fas fa-circle"></i> Status</th>
+                            <th><i class="fas fa-cash-register"></i> Counter</th>
+                            <th><i class="fas fa-cash-register"></i> Doctor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tokenGrid">
+                        <!-- dynamic rows inserted by display.js -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>   
+    <script src="~/lib/jquery/dist/jquery.js"></script>
+    <script src="~/js/display.js"></script>
+    <!-- ========= FOOTER ========= -->
+    <footer class="display-footer">
+        <img src="~/images/shared image.png" alt="QSoft Logo" class="footer-logo" />
+
+        <marquee behavior="scroll" direction="left" scrollamount="9">
+            <i class="fas fa-heartbeat" style="color:#ff6b81;"></i> Please wait for your token number to be announced · Thank you for your patience <i class="fas fa-heartbeat" style="color:#ff6b81;"></i> · <i class="fas fa-clock"></i> Estimated wait time: 5–10 min · <i class="fas fa-hand-holding-heart"></i> We care about your health
+        </marquee>
+    </footer>
+
+</body>
+</html>

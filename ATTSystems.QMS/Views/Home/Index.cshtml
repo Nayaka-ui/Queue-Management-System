@@ -1,315 +1,479 @@
-﻿@{
+﻿@* @{
     ViewData["Title"] = "Dashboard";
     ViewData["Title"] = "Dashboard";
-
     ViewData["PageTitle"] = "Dashboard";
-
-    ViewData["PageDescription"] =
-        "Queue Management Overview";
+    ViewData["PageDescription"] = "Queue Management Overview";
 }
-
+<script src="~/lib/jquery/dist/jquery.js"></script>
+<script src="~/js/dashboard.js"></script>
+<link href="~/css/dashboard.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <div class="row">
-
-    <!-- Total Tokens -->
-
-    <div class="col-md-3 mb-3">
-
-        <div class="card shadow-sm border-0 h-100">
-
-            <div class="card-body d-flex justify-content-between align-items-center">
-
-                <div>
-
-                    <h6 class="text-muted">
-                        Total Tokens
-                    </h6>
-
-                    <h1 class="fw-bold">
-                        @ViewBag.TotalTokens
-                    </h1>
-
-                </div>
-
-                <div>
-
-                    <i class="bi bi-ticket-perforated
-                       text-primary fs-1"></i>
-
-                </div>
-
+    <!-- ===== STATS ROW - 7 cards ===== -->
+    <section class="stats-grid">
+        <div class="stat-card highlight">
+            <div class="label">Total Tokens Issued</div>
+            <div class="value" id="totalTokens">--</div>
+            <div class="sub">+<span id="todayNewTokens">--</span> today</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Tokens Waiting</div>
+            <div class="value" id="waitingTokens">--</div>
+            <div class="sub"><i class="fas fa-clock"></i> <span id="avgWaitTime">--</span> min avg wait</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Tokens Called</div>
+            <div class="value" id="servedTokens">--</div>
+            <div class="sub"><span id="servedPercentage">--</span>% of total</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Skipped</div>
+            <div class="value" id="skippedCount">--</div>
+            <div class="sub">
+                <i class="fas fa-times-circle"></i>
+                <span id="skippedPercentage">--</span>% of total
             </div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Completed</div>
+            <div class="value" id="completedCount">--</div>
+            <div class="sub"><i class="fas fa-check green"></i> on track</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Cancelled</div>
+            <div class="value" id="escalatedCount">--</div>
+            <div class="sub"><i class="fas fa-exclamation-triangle red"></i> needs review</div>
+        </div>
+    </section>
+    <!-- ===== TWO-COLUMN ROW ===== -->
+    <section class="row-two">
 
+        <!-- Token Status Distribution -->
+        <div class="card">
+            <div class="card-title">Token Status Distribution <small>today</small></div>
+            <div id="tokenDistribution">
+                <!-- Dynamically populated -->
+            </div>
+            <div style="margin-top:10px;font-size:12px;color:#718096;display:flex;gap:12px;flex-wrap:wrap;border-top:1px solid #f0f2f5;padding-top:10px;" id="distributionLegend">
+                <!-- Dynamically populated -->
+            </div>
         </div>
 
-    </div>
-
-    <!-- Waiting -->
-
-    <div class="col-md-3 mb-3">
-
-        <div class="card shadow-sm border-0 h-100">
-
-            <div class="card-body d-flex justify-content-between align-items-center">
-
-                <div>
-
-                    <h6 class="text-muted">
-                        Waiting
-                    </h6>
-
-                    <h1 class="fw-bold">
-                        @ViewBag.Waiting
-                    </h1>
-
-                </div>
-
-                <div>
-
-                    <i class="bi bi-clock-history
-                       text-warning fs-1"></i>
-
-                </div>
-
+        <!-- Counter Performance - LINE CHART -->
+        <div class="card">
+            <div class="card-title">Counter Performance <small>tokens served (hourly)</small></div>
+            <div class="chart-container">
+                <canvas id="counterChart"></canvas>
             </div>
-
+            <div style="margin-top:10px;font-size:12px;color:#718096;display:flex;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #f0f2f5;padding-top:10px;">
+                <span><i class="fas fa-chart-line" style="color:#3182ce;"></i> Total: <span id="counterTotal">--</span></span>
+                <span><i class="fas fa-arrow-up" style="color:#38a169;"></i> Peak: <span id="counterPeak">--</span></span>
+                <span><i class="fas fa-arrow-down" style="color:#e53e3e;"></i> Low: <span id="counterLow">--</span></span>
+            </div>
         </div>
 
-    </div>
+    </section>
+    <!-- ===== THREE-COLUMN ROW ===== -->
+    <section class="row-three">
 
-    <!-- Called -->
-
-    <div class="col-md-3 mb-3">
-
-        <div class="card shadow-sm border-0 h-100">
-
-            <div class="card-body d-flex justify-content-between align-items-center">
-
-                <div>
-
-                    <h6 class="text-muted">
-                        Called
-                    </h6>
-
-                    <h1 class="fw-bold">
-                        @ViewBag.Called
-                    </h1>
-
+        <!-- Service Performance -->
+        <div class="card">
+            <div class="card-title">Service Performance <small>real-time</small></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;">
+                <div class="mini-stat">
+                    <span class="label">Avg Service Time</span>
+                    <span class="value" id="serviceAvgTime">-- <span class="unit">min</span></span>
                 </div>
-
-                <div>
-
-                    <i class="bi bi-megaphone
-                       text-info fs-1"></i>
-
+                <div class="mini-stat">
+                    <span class="label">Longest Waiting</span>
+                    <span class="value" id="serviceLongestWait">-- <span class="unit">min</span></span>
                 </div>
-
+                <div class="mini-stat">
+                    <span class="label">SLA Compliance</span>
+                    <span class="value" id="serviceSLA">--</span>
+                </div>
+                <div class="mini-stat">
+                    <span class="label">Escalated Tokens</span>
+                    <span class="value" id="serviceEscalated">--</span>
+                </div>
+                <div class="mini-stat" style="grid-column:1/2;">
+                    <span class="label">Abandoned Tokens</span>
+                    <span class="value" id="serviceAbandoned">--</span>
+                </div>
             </div>
-
         </div>
 
-    </div>
-
-    <!-- Completed -->
-
-    <div class="col-md-3 mb-3">
-
-        <div class="card shadow-sm border-0 h-100">
-
-            <div class="card-body d-flex justify-content-between align-items-center">
-
-                <div>
-
-                    <h6 class="text-muted">
-                        Completed
-                    </h6>
-
-                    <h1 class="fw-bold">
-                        @ViewBag.Completed
-                    </h1>
-
-                </div>
-
-                <div>
-
-                    <i class="bi bi-check-circle
-                       text-success fs-1"></i>
-
-                </div>
-
+        <!-- Quality Targets -->
+        <div class="card">
+            <div class="card-title">Quality Management <small>targets</small></div>
+            <div class="target-grid" id="qualityTargets">
+                <!-- Dynamically populated -->
             </div>
-
+            <div style="margin-top:10px;font-size:12px;color:#718096;border-top:1px solid #f0f2f5;padding-top:10px;" id="qualitySummary">
+                <!-- Dynamically populated -->
+            </div>
         </div>
 
-    </div>
+        <!-- Token Trend (Today) -->
+        <div class="card">
+            <div class="card-title">Token Trend <small>today</small></div>
+            <div id="tokenTrend">
+                <!-- Dynamically populated -->
+            </div>
+            <div style="margin-top:10px;font-size:12px;color:#718096;display:flex;gap:12px;flex-wrap:wrap;border-top:1px solid #f0f2f5;padding-top:10px;" id="trendLegend">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
 
-</div>
-
-@if (User.IsInRole("Admin"))
-{
+    </section>
     <div class="row">
-
-        <div class="col-md-3 mb-3">
-
-            <div class="card shadow-sm border-0 h-100">
-
-                <div class="card-body d-flex justify-content-between align-items-center">
-
-                    <div>
-
-                        <h6 class="text-muted">
-                            Missed Queue
-                        </h6>
-
-                        <h1 class="fw-bold">
-                            @ViewBag.Missed
-                        </h1>
-
-                    </div>
-
-                    <div>
-
-                        <i class="bi bi-x-circle
-                           text-danger fs-1"></i>
-
-                    </div>
-
+        <!-- ===== ALERTS ===== -->
+        <div class="col-md-4">
+            <section class="card full-width equal-height-card">
+                <div class="card-title">
+                    Recent Alerts
+                    <small>
+                        <i class="fas fa-bell"></i>
+                        <span id="alertCount">-- new</span>
+                    </small>
                 </div>
-
-            </div>
-
+                <div class="scrollable-content" id="recentAlerts">
+                    <!-- Dynamically populated -->
+                    <div class="alert-item critical">
+                        <i class="fas fa-exclamation-circle" style="color:#e53e3e;"></i>
+                        <span><strong>Token #A102</strong> waiting > 20 minutes</span>
+                        <span class="time">10:25 AM</span>
+                    </div>
+                    <div class="alert-item critical">
+                        <i class="fas fa-exclamation-circle" style="color:#e53e3e;"></i>
+                        <span><strong>Counter 3</strong> SLA exceeded</span>
+                        <span class="time">10:20 AM</span>
+                    </div>
+                    <div class="alert-item warning">
+                        <i class="fas fa-exclamation-triangle" style="color:#ed8936;"></i>
+                        <span><strong>5</strong> escalated tickets today</span>
+                        <span class="time">10:15 AM</span>
+                    </div>
+                    <div class="alert-item warning">
+                        <i class="fas fa-exclamation-triangle" style="color:#ed8936;"></i>
+                        <span>High waiting time at <strong>Counter 2</strong></span>
+                        <span class="time">10:10 AM</span>
+                    </div>
+                    <div class="alert-item warning">
+                        <i class="fas fa-exclamation-triangle" style="color:#ed8936;"></i>
+                        <span>High waiting time at <strong>Counter 2</strong></span>
+                        <span class="time">10:10 AM</span>
+                    </div>
+                    <div class="alert-item warning">
+                        <i class="fas fa-exclamation-triangle" style="color:#ed8936;"></i>
+                        <span>High waiting time at <strong>Counter 2</strong></span>
+                        <span class="time">10:10 AM</span>
+                    </div>
+                </div>
+            </section>
         </div>
 
-    </div>
+        <!-- ===== LIVE QUEUE ===== -->
+        <div class="col-md-8">
+            <section class="card full-width equal-height-card">
+                <div class="card-title">
+                    Live Queue
+                    <small><i class="fas fa-sync-alt fa-spin"></i> <span id="queueCount">-- tokens</span></small>
+                </div>
+                <div class="scrollable-content" style="overflow-x:auto;">
+                    <table class="queue-table">
+                        <thead>
+                            <tr>
+                                <th>Token No.</th>
+                                <th>Counter</th>
+                                <th>Service</th>
+                                <th>Status</th>
+                                <th>Wait Time</th>
+                                <th>Issued At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="liveQueueBody">
+                            <!-- Dynamically populated -->
+                            <tr>
+                                <td><strong>#A102</strong></td>
+                                <td>Counter 1</td>
+                                <td>General Inquiry</td>
+                                <td><span class="status-badge waiting">Waiting</span></td>
+                                <td>12 min</td>
+                                <td>10:28 AM</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#A103</strong></td>
+                                <td>Counter 2</td>
+                                <td>Document Verification</td>
+                                <td><span class="status-badge service">In Service</span></td>
+                                <td>8 min</td>
+                                <td>10:30 AM</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#A104</strong></td>
+                                <td>Counter 3</td>
+                                <td>Certificate Request</td>
+                                <td><span class="status-badge waiting">Waiting</span></td>
+                                <td>6 min</td>
+                                <td>10:32 AM</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#A105</strong></td>
+                                <td>Counter 4</td>
+                                <td>License Renewal</td>
+                                <td><span class="status-badge waiting">Waiting</span></td>
+                                <td>4 min</td>
+                                <td>10:34 AM</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#A106</strong></td>
+                                <td>Counter 5</td>
+                                <td>Complaints</td>
+                                <td><span class="status-badge escalated">Escalated</span></td>
+                                <td>18 min</td>
+                                <td>10:20 AM</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#A107</strong></td>
+                                <td>Counter 1</td>
+                                <td>Certificate Request</td>
+                                <td><span class="status-badge service">In Service</span></td>
+                                <td>3 min</td>
+                                <td>10:35 AM</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#A108</strong></td>
+                                <td>Counter 2</td>
+                                <td>License Renewal</td>
+                                <td><span class="status-badge waiting">Waiting</span></td>
+                                <td>2 min</td>
+                                <td>10:36 AM</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#A109</strong></td>
+                                <td>Counter 3</td>
+                                <td>Certificate Request</td>
+                                <td><span class="status-badge completed">Completed</span></td>
+                                <td>—</td>
+                                <td>10:25 AM</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#A110</strong></td>
+                                <td>Counter 4</td>
+                                <td>License Renewal</td>
+                                <td><span class="status-badge waiting">Waiting</span></td>
+                                <td>5 min</td>
+                                <td>10:33 AM</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#A111</strong></td>
+                                <td>Counter 5</td>
+                                <td>Complaints</td>
+                                <td><span class="status-badge service">In Service</span></td>
+                                <td>1 min</td>
+                                <td>10:37 AM</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="queue-legend">
+                    <span><span class="status-badge waiting" style="font-size:10px;">Waiting</span> <span id="waitingCount">--</span> tokens</span>
+                    <span><span class="status-badge service" style="font-size:10px;">In Service</span> <span id="serviceCount">--</span> tokens</span>
+                    <span><span class="status-badge completed" style="font-size:10px;">Completed</span> <span id="completedCount2">--</span> tokens</span>
+                    <span><span class="status-badge escalated" style="font-size:10px;">Escalated</span> <span id="escalatedCount2">--</span> tokens</span>
+                </div>
+            </section>
+        </div>
+    </div>   
+</div>
+ *@
+
+                    @using ATTSystems.QMS.ViewModels
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["PageTitle"] = "Dashboard";
+    ViewData["PageDescription"] = "Queue Management Overview";
 }
 
-<div class="card shadow-sm border-0 mt-3">
+<script src="~/lib/jquery/dist/jquery.js"></script>
+<script src="~/js/dashboard.js"></script>
+<link href="~/css/dashboard.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<div class="row">  
+    <!-- ===== STATS ROW - 8 cards ===== -->
+    <section class="stats-grid">
+        <div class="stat-card highlight">
+            <div class="label">Total Tokens</div>
+            <div class="value" id="totalTokens">--</div>
+            <div class="sub">+<span id="todayNewTokens">--</span> today</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Waiting</div>
+            <div class="value" id="waitingTokens">--</div>
+            <div class="sub"><i class="fas fa-clock"></i> <span id="avgWaitTime">--</span> min avg</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Called</div>
+            <div class="value" id="calledTokens">--</div>
+            <div class="sub"><span id="calledPercentage">--</span>% of total</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Scanning</div>
+            <div class="value" id="scanningTokens">--</div>
+            <div class="sub"><i class="fas fa-microscope"></i> <span id="scanningPercentage">--</span>%</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Reporting</div>
+            <div class="value" id="reportingTokens">--</div>
+            <div class="sub"><i class="fas fa-file-medical"></i> <span id="reportingPercentage">--</span>%</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Completed</div>
+            <div class="value" id="completedTokens">--</div>
+            <div class="sub"><i class="fas fa-check green"></i> <span id="completedPercentage">--</span>%</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Skipped</div>
+            <div class="value" id="skippedTokens">--</div>
+            <div class="sub"><i class="fas fa-forward orange"></i> <span id="skippedPercentage">--</span>%</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Critical</div>
+            <div class="value" id="criticalTokens">--</div>
+            <div class="sub"><i class="fas fa-exclamation-triangle red"></i> <span id="criticalPercentage">--</span>%</div>
+        </div>
+    </section>
+    <!-- ===== TWO-COLUMN ROW ===== -->
+    <section class="row-two">
 
-    <div class="card-header">
-
-        <h5>
-            Quick Actions
-        </h5>
-
-    </div>
-
-    <div class="card-body">
-
-        <div class="row">
-
-            @if (User.IsInRole("Admin") ||
-                 User.IsInRole("Reception"))
-            {
-                <div class="col-md-3 mb-3">
-
-                    <a href="/Queue/Generate"
-                       class="btn btn-primary w-100">
-
-                        Generate Token
-
-                    </a>
-
-                </div>
-            }
-
-            @if (User.IsInRole("Admin") ||
-                 User.IsInRole("CounterStaff"))
-            {
-                <div class="col-md-3 mb-3">
-
-                    <a href="/Queue/Counter"
-                       class="btn btn-success w-100">
-
-                        Counter Screen
-
-                    </a>
-
-                </div>
-            }
-
-            <div class="col-md-3 mb-3">
-
-                <a href="/Queue/Display"
-                   class="btn btn-dark w-100">
-
-                    Display Board
-
-                </a>
-
+        <!-- Token Status Distribution -->
+        <div class="card">
+            <div class="card-title">Token Status Distribution <small>today</small></div>
+            <div id="tokenDistribution">
+                <!-- Dynamically populated -->
             </div>
-
+            <div style="margin-top:10px;font-size:12px;color:#718096;display:flex;gap:12px;flex-wrap:wrap;border-top:1px solid #f0f2f5;padding-top:10px;" id="distributionLegend">
+                <!-- Dynamically populated -->
+            </div>
         </div>
 
-    </div>
+        <!-- Counter Performance - LINE CHART -->
+        <div class="card">
+            <div class="card-title">Counter Performance <small>tokens served (hourly)</small></div>
+            <div class="chart-container">
+                <canvas id="counterChart"></canvas>
+            </div>
+            <div style="margin-top:10px;font-size:12px;color:#718096;display:flex;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #f0f2f5;padding-top:10px;">
+                <span><i class="fas fa-chart-line" style="color:#3182ce;"></i> Total: <span id="counterTotal">--</span></span>
+                <span><i class="fas fa-arrow-up" style="color:#38a169;"></i> Peak: <span id="counterPeak">--</span></span>
+                <span><i class="fas fa-arrow-down" style="color:#e53e3e;"></i> Low: <span id="counterLow">--</span></span>
+            </div>
+        </div>
 
+    </section>
+    <!-- ===== THREE-COLUMN ROW ===== -->
+    <section class="row-three">
+
+        <!-- Service Performance -->
+        <div class="card">
+            <div class="card-title">Service Performance <small>real-time</small></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;">
+                <div class="mini-stat">
+                    <span class="label">Avg Service Time</span>
+                    <span class="value" id="serviceAvgTime">-- <span class="unit">min</span></span>
+                </div>
+                <div class="mini-stat">
+                    <span class="label">Longest Waiting</span>
+                    <span class="value" id="serviceLongestWait">-- <span class="unit">min</span></span>
+                </div>
+                <div class="mini-stat">
+                    <span class="label">SLA Compliance</span>
+                    <span class="value" id="serviceSLA">--</span>
+                </div>
+                <div class="mini-stat">
+                    <span class="label">Critical Tokens</span>
+                    <span class="value" id="serviceCritical">--</span>
+                </div>
+                <div class="mini-stat" style="grid-column:1/2;">
+                    <span class="label">Active Counters</span>
+                    <span class="value" id="serviceCounters">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quality Targets -->
+        <div class="card">
+            <div class="card-title">Quality Management <small>targets</small></div>
+            <div class="target-grid" id="qualityTargets">
+                <!-- Dynamically populated -->
+            </div>
+            <div style="margin-top:10px;font-size:12px;color:#718096;border-top:1px solid #f0f2f5;padding-top:10px;" id="qualitySummary">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <!-- Department Performance -->
+        <div class="card">
+            <div class="card-title">Department Performance <small>today</small></div>
+            <div id="departmentPerformance">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+    </section>
+    <!-- ===== BOTTOM ROW ===== -->
+    <div class="row">
+        <!-- ===== ALERTS ===== -->
+        <div class="col-md-4">
+            <section class="card full-width equal-height-card">
+                <div class="card-title">
+                    Recent Alerts
+                    <small>
+                        <i class="fas fa-bell"></i>
+                        <span id="alertCount">-- new</span>
+                    </small>
+                </div>
+                <div class="scrollable-content" id="recentAlerts">
+                    <!-- Dynamically populated -->
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== LIVE QUEUE ===== -->
+        <div class="col-md-8">
+            <section class="card full-width equal-height-card">
+                <div class="card-title">
+                    Live Queue
+                    <small><i class="fas fa-sync-alt fa-spin"></i> <span id="queueCount">-- tokens</span></small>
+                </div>
+                <div class="scrollable-content" style="overflow-x:auto;">
+                    <table class="queue-table">
+                        <thead>
+                            <tr>
+                                <th>Token No.</th>
+                                <th>Patient</th>
+                                <th>Modality</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Wait Time</th>
+                                <th>Issued</th>
+                            </tr>
+                        </thead>
+                        <tbody id="liveQueueBody">
+                            <!-- Dynamically populated -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="queue-legend">
+                    <span><span class="status-badge waiting">Waiting</span> <span id="waitingCount">--</span></span>
+                    <span><span class="status-badge called">Called</span> <span id="calledCount">--</span></span>
+                    <span><span class="status-badge service">Scanning</span> <span id="scanningCount">--</span></span>
+                    <span><span class="status-badge reporting">Reporting</span> <span id="reportingCount">--</span></span>
+                    <span><span class="status-badge critical">Critical</span> <span id="criticalCount">--</span></span>
+                </div>
+            </section>
+        </div>
+    </div>
 </div>
-
-<div class="card shadow-sm border-0 mt-4">
-
-    <div class="card-header">
-
-        <h5>
-            Waiting Queue
-        </h5>
-
-    </div>
-
-    <div class="card-body">
-
-        <table class="table table-hover table-striped align-middle">
-
-            <thead>
-
-                <tr>
-
-                    <th>Token</th>
-
-                    <th>Department</th>
-
-                    <th>Status</th>
-
-                </tr>
-
-            </thead>
-
-            <tbody>
-
-                @foreach (var item in ViewBag.WaitingQueues)
-                {
-                    <tr>
-
-                        <td>@item.TokenNumber</td>
-
-                        <td>@item.Department.DepartmentName</td>
-
-                      <td>
-
-    <span class="badge bg-warning text-dark">
-        Waiting
-    </span>
-
-</td>
-
-                    </tr>
-                }
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</div>
-@section Scripts{
-
-<script>
-
-setInterval(() => {
-
-    document.getElementById("clock").innerHTML =
-        new Date().toLocaleString();
-
-}, 1000);
-
-</script>
-
-}

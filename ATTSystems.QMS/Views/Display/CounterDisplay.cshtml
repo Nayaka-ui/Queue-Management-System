@@ -1,0 +1,232 @@
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Queue Display</title>
+    <script src="~/lib/jquery/dist/jquery.js"></script>
+    <script src="~/js/counter.js"></script>   
+    <style>
+        .header-logo {
+    height: 80px;
+    width: auto;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+    transition: transform 0.2s;
+    margin-left:-65px;
+}
+
+    .header-logo:hover {
+        transform: scale(1.05);
+    }
+            *{
+                margin:0;
+                padding:0;
+                box-sizing:border-box;
+                font-family:Arial, Helvetica, sans-serif;
+            }
+
+            body{
+                background:#02132d;
+                height:100vh;
+                overflow:hidden;
+            }
+
+            /* HEADER */
+            .header{
+                height:14vh;
+                background:linear-gradient(90deg,#002f6c,#001a44);
+                color:white;
+                display:flex;
+                justify-content:space-between;
+                align-items:center;
+                padding:0 50px;
+                border-bottom:2px solid rgba(255,255,255,.1);
+            }
+
+            .hospital{
+                display:flex;
+                align-items:center;
+                gap:20px;
+            }
+
+            .logo{
+                width:70px;
+                height:70px;
+                border-radius:50%;
+                background:white;
+                color:#003f9f;
+                font-size:42px;
+                font-weight:bold;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+            }
+
+            .hospital-name{
+                font-size:2.2rem;
+                font-weight:700;
+            }
+
+            .time{
+                text-align:right;
+            }
+
+            .time h1{
+                font-size:3rem;
+            }
+
+            .time p{
+                font-size:1.2rem;
+            }
+
+            /* MAIN */
+            .main{
+                height:66vh;
+                display:flex;
+                flex-direction:column;
+                justify-content:center;
+                align-items:center;
+            }
+
+            .now-serving{
+                color:white;
+                font-size:2rem;
+                font-weight:bold;
+                letter-spacing:3px;
+                margin-bottom:20px;
+            }
+
+            .token-box{
+                width:900px;
+                height:320px;
+
+                border:3px solid #00aaff;
+                border-radius:30px;
+
+                display:flex;
+                justify-content:center;
+                align-items:center;
+
+                background:rgba(0,40,90,.25);
+
+                box-shadow:
+                    0 0 15px #00aaff,
+                    0 0 30px #00aaff,
+                    inset 0 0 20px rgba(0,170,255,.4);
+            }
+
+            .token{
+                color:white;
+                font-size:180px;
+                font-weight:900;
+                text-shadow:
+                    0 0 10px #00aaff,
+                    0 0 30px #00aaff,
+                    0 0 50px #00aaff;
+            }
+
+            .counter{
+                margin-top:-25px;
+                background:linear-gradient(180deg,#2ca8ff,#0088ff);
+                color:black;
+                font-weight:800;
+                font-size:2.8rem;
+                padding:15px 100px;
+                border-radius:15px;
+            }
+
+            /* FOOTER */
+            .footer{
+                height:20vh;
+                display:flex;
+                justify-content:space-between;
+                align-items:center;
+
+                padding:0 40px;
+            }
+
+            .panel{
+                width:48%;
+                height:90px;
+
+                border:1px solid rgba(0,170,255,.3);
+                border-radius:20px;
+
+                background:rgba(0,0,0,.25);
+
+                display:flex;
+                align-items:center;
+                justify-content:center;
+
+                color:white;
+                font-size:2rem;
+                font-weight:bold;
+            }
+
+            .next-token{
+                color:#ffcc00;
+                font-size:3rem;
+                margin-left:20px;
+            }
+
+            .proceed{
+                color:white;
+                font-size:2rem;
+            }
+
+            .icon{
+                color:#00aaff;
+                margin-right:15px;
+            }
+    </style>
+
+</head>
+<body>
+
+    <div class="header">
+        <div class="hospital">
+            <img src="~/images/shared image.png" alt="QSoft Logo" class="header-logo" />
+            <div class="hospital-name"></div>
+        </div>
+
+        <div class="time">
+            <h1 id="currentTime"></h1>
+            <p id="currentDate"></p>
+        </div>
+    </div>
+
+    <div class="main">
+
+        <div class="now-serving">
+            ───── NOW SERVING ─────
+        </div>
+
+        <div class="token-box">
+            <div class="token" id="tokenNumber"></div>
+        </div>
+
+        <div class="counter" id="counterNumber">
+            
+        </div>
+
+    </div>
+
+    <div class="footer">
+
+        <div class="panel">
+            NEXT TOKEN
+            <span class="next-token" id="nextToken"></span>
+        </div>
+
+        <div class="panel">
+            <span class="icon">👨‍⚕️</span>
+            <span class="proceed">PLEASE PROCEED</span>
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -6,220 +6,231 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-
+using System;
+using System.Net.NetworkInformation;
+using System.Text.RegularExpressions;
+using ATTSystems.QMS.Services;
 namespace ATTSystems.QMS.Controllers
 {
-    [Authorize(Roles = "Admin,Reception,CounterStaff")]
+    [Authorize(Roles = "Admin,Reception,RadiologyCounterStaff,CounterStaff")]
 
     public class QueueController : Controller
     {
-        private readonly ApplicationDbContext  _context;
+        private readonly ApplicationDbContext _context;
 
-        private readonly IHubContext<QueueHub>
-            _hubContext;
+        private readonly IHubContext<QueueHub> _hubContext;
 
-        public QueueController(
-            ApplicationDbContext context,
-            IHubContext<QueueHub> hubContext)
+        private readonly QueueService _queueService;
+
+
+        public QueueController(ApplicationDbContext context, IHubContext<QueueHub> hubContext, QueueService queueService)
         {
             _context = context;
-
             _hubContext = hubContext;
+            _queueService = queueService;
         }
 
         // COUNTER SCREEN
 
-        [Authorize(Roles =
-            "Admin,CounterStaff")]
+        [Authorize(Roles = "Admin,CounterStaff,RadiologyCounterStaff")]
 
-        public async Task<IActionResult> Counter()
+        public async Task<IActionResult> RadiologyCounter(string searchText = "", int page = 1)
         {
-            var username =
-                User.Identity.Name;
+            int pageSize = 10;
 
-            var currentUser =
-                await _context.Users
+            var today = DateOnly.FromDateTime(DateTime.Today);
 
-                    .Include(x => x.Department)
+            var query = _context.QueueTokens
+                .Include(x => x.Patient)
+                .Include(x => x.Doctor)
+                .Include(x => x.Modality)
+                .Include(x => x.Department)
+                .Include(x => x.Status)
+                .Where(x => x.QueueType == "Radiology" &&
+                            x.QueueDate == today)
+                .AsQueryable();
 
-                    .Include(x => x.Role)
+            // SEARCH
 
-                    .FirstOrDefaultAsync(x =>
-                        x.Username == username);
-
-            if (currentUser == null)
+            if (!string.IsNullOrWhiteSpace(searchText))
             {
-                return RedirectToAction(
-                    "Login",
-                    "Account");
+                query = query.Where(x =>
+                    x.TokenNumber.Contains(searchText) ||
+                    x.Patient.PatientName.Contains(searchText) ||
+                    x.Doctor.FullName.Contains(searchText) ||
+                    x.Modality.ModalityName.Contains(searchText));
             }
 
-            bool isAdmin =
-                currentUser.Role.RoleName
-                    == "Admin";
+            // KPI COUNTS
 
-            // CURRENT TOKEN
+            ViewBag.WaitingCount = await query.CountAsync(x => x.StatusId == 1);
 
-            var currentTokenQuery =
-                _context.QueueTokens
+            ViewBag.ScanningCount = await query.CountAsync(x => x.StatusId == 3);
 
-                    .Include(x => x.Department)
+            ViewBag.ReportingCount = await query.CountAsync(x => x.StatusId == 4);
 
-                    .Include(x => x.Patient)
+            ViewBag.CompletedCount = await query.CountAsync(x => x.StatusId == 5);
 
-                    .Where(x =>
-                        x.StatusId == 2);
+            ViewBag.CriticalCount = await query.CountAsync(x => x.StatusId == 7);
 
-            if (!isAdmin)
+            // MODALITY COUNTS
+
+            ViewBag.CTCount = await query.CountAsync(x => x.ModalityId == 1);
+
+            ViewBag.MRICount = await query.CountAsync(x => x.ModalityId == 2);
+
+            ViewBag.XRayCount = await query.CountAsync(x => x.ModalityId == 3);
+
+            ViewBag.USCount = await query.CountAsync(x => x.ModalityId == 4);
+
+            // CURRENT STUDY
+
+            var currentStudy = await query
+                .Where(x => x.StatusId == 1 ||
+                            x.StatusId == 3 ||
+                            x.StatusId == 4)
+                .OrderBy(x => x.Id)
+                .FirstOrDefaultAsync();
+
+            ViewBag.CurrentStudy = currentStudy;
+
+            if (currentStudy != null)
             {
-                currentTokenQuery =
-                    currentTokenQuery.Where(x =>
-                        x.DepartmentId ==
-                        currentUser.DepartmentId);
+                ViewBag.CurrentToken = currentStudy.TokenNumber;
+
+                ViewBag.PatientName =
+                    currentStudy.Patient?.PatientName ?? "N/A";
+
+                ViewBag.Doctor =
+                    currentStudy.Doctor?.FullName ?? "N/A";
+
+                ViewBag.Modality =
+                    currentStudy.Modality?.ModalityName ?? "N/A";
+
+                ViewBag.Priority =
+                    currentStudy.PriorityLevel == 1 ? "Normal" :
+                    currentStudy.PriorityLevel == 2 ? "Urgent" :
+                    currentStudy.PriorityLevel == 3 ? "Emergency" :
+                    "Normal";
+            }
+            else
+            {
+                ViewBag.CurrentToken = "-";
+                ViewBag.PatientName = "N/A";
+                ViewBag.Doctor = "N/A";
+                ViewBag.Modality = "N/A";
+                ViewBag.Priority = "N/A";
             }
 
-            var currentToken =
-                await currentTokenQuery
+            // PAGINATION
 
-                    .OrderByDescending(x =>
-                        x.Id)
+            int totalRecords = await query.CountAsync();
 
-                    .FirstOrDefaultAsync();
+            var worklist = await query
+                .OrderByDescending(x => x.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.TokenNumber,
+                    PatientName = x.Patient.PatientName,
+                    Doctor = x.Doctor.FullName,
+                    Modality = x.Modality.ModalityName,
+                    Status = x.Status.StatusName,
+                    Priority =
+                        x.PriorityLevel == 1 ? "Normal" :
+                        x.PriorityLevel == 2 ? "Urgent" :
+                        x.PriorityLevel == 3 ? "Emergency" :
+                        "Normal",
+                    WaitTime =
+                        EF.Functions.DateDiffMinute(
+                            x.IssuedTime,
+                            DateTime.Now)
+                })
+                .ToListAsync();
 
-            // WAITING
+            ViewBag.Worklist = worklist;
 
-            var waitingQuery =
-                _context.QueueTokens
+            ViewBag.CurrentPage = page;
 
-                    .Include(x => x.Department)
+            ViewBag.TotalPages =
+                (int)Math.Ceiling(
+                    totalRecords / (double)pageSize);
 
-                    .Include(x => x.Patient)
-
-                    .Where(x =>
-                        x.StatusId == 1);
-
-            if (!isAdmin)
-            {
-                waitingQuery =
-                    waitingQuery.Where(x =>
-                        x.DepartmentId ==
-                        currentUser.DepartmentId);
-            }
-
-            var waitingQueues =
-                await waitingQuery
-
-                    .OrderBy(x =>
-                        x.PriorityOrder)
-
-                    .ThenBy(x =>
-                        x.Id)
-
-                    .ToListAsync();
-
-            // COMPLETED
-
-            var completedQuery =
-                _context.QueueTokens
-
-                    .Include(x => x.Department)
-
-                    .Include(x => x.Patient)
-
-                    .Where(x =>
-                        x.StatusId == 4);
-
-            if (!isAdmin)
-            {
-                completedQuery =
-                    completedQuery.Where(x =>
-                        x.DepartmentId ==
-                        currentUser.DepartmentId);
-            }
-
-            var completedQueues =
-                await completedQuery
-
-                    .OrderByDescending(x =>
-                        x.Id)
-
-                    .Take(20)
-
-                    .ToListAsync();
-
-            // SKIPPED
-
-            var skippedQuery =
-                _context.QueueTokens
-
-                    .Include(x => x.Department)
-
-                    .Include(x => x.Patient)
-
-                    .Where(x =>
-                        x.StatusId == 5);
-
-            if (!isAdmin)
-            {
-                skippedQuery =
-                    skippedQuery.Where(x =>
-                        x.DepartmentId ==
-                        currentUser.DepartmentId);
-            }
-
-            var skippedQueues =
-                await skippedQuery
-
-                    .OrderByDescending(x =>
-                        x.Id)
-
-                    .Take(20)
-
-                    .ToListAsync();
-
-            // VIEWBAG
-
-            ViewBag.CurrentToken =
-                currentToken;
-
-            ViewBag.WaitingQueues =
-                waitingQueues;
-
-            ViewBag.CompletedQueues =
-                completedQueues;
-
-            ViewBag.SkippedQueues =
-                skippedQueues;
-
-            ViewBag.CalledCount =
-                currentToken != null ? 1 : 0;
-
-            ViewBag.WaitingCount =
-                waitingQueues.Count;
-
-            ViewBag.CompletedCount =
-                completedQueues.Count;
-
-            ViewBag.SkippedCount =
-                skippedQueues.Count;
-
-            ViewBag.Departments =
-                await _context.Departments
-
-                    .Where(x =>
-                        x.IsActive == true)
-
-                    .ToListAsync();
+            ViewBag.SearchText = searchText;
 
             return View();
         }
+
+        [Authorize(Roles = "RadiologyCounterStaff,Admin,CounterStaff")]
+
+        public async Task<IActionResult> Counter()
+        {
+            var counterName = "";
+            var username = User.Identity.Name;
+            var currentUser = await _context.Users.Include(x => x.Department).Include(x => x.Role).FirstOrDefaultAsync(x => x.Username == username);
+            if (currentUser == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+            bool isAdmin = currentUser.Role.RoleName == "Admin";
+            // TODAY DATE
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            // CURRENT TOKEN
+            var currentTokenQuery = _context.QueueTokens.Include(x => x.Department).Include(x => x.Patient).Where(x => x.StatusId == 2 && x.QueueDate == today);
+            if (!isAdmin)
+            {
+                currentTokenQuery = currentTokenQuery.Where(x => x.DepartmentId == currentUser.DepartmentId);
+            }
+            var currentToken = await currentTokenQuery.OrderByDescending(x => x.Id).FirstOrDefaultAsync();
+            // WAITING
+            var waitingQuery = _context.QueueTokens.Include(x => x.Department).Include(x => x.Patient).Where(x => x.StatusId == 1 && x.QueueDate == today);
+            if (!isAdmin)
+            {
+                waitingQuery = waitingQuery.Where(x => x.DepartmentId == currentUser.DepartmentId);
+            }
+            var waitingQueues = await waitingQuery.OrderBy(x => x.PriorityOrder).ThenBy(x => x.Id).ToListAsync();
+            // COMPLETED
+            var completedQuery = _context.QueueTokens.Include(x => x.Department).Include(x => x.Patient).Where(x => x.StatusId == 4 && x.QueueDate == today);
+            if (!isAdmin)
+            {
+                completedQuery = completedQuery.Where(x => x.DepartmentId == currentUser.DepartmentId);
+            }
+            var completedQueues = await completedQuery.OrderByDescending(x => x.Id).Take(20).ToListAsync();
+            // SKIPPED
+            var skippedQuery = _context.QueueTokens.Include(x => x.Department).Include(x => x.Patient).Where(x => x.StatusId == 5 && x.QueueDate == today);
+
+            if (!isAdmin)
+            {
+                skippedQuery = skippedQuery.Where(x => x.DepartmentId == currentUser.DepartmentId);
+            }
+
+            var skippedQueues = await skippedQuery.OrderByDescending(x => x.Id).Take(20).ToListAsync();
+            var Macaddress = GetMacAddress();
+            var terminal = await _context.Terminals.Include(t => t.Counter).FirstOrDefaultAsync(t => t.MacAddress == Macaddress && t.IsActive);
+            //var counterName = terminal?.Counter?.CounterName;
+            counterName = await _context.Counters.Where(x => x.Id == 2).Select(x => x.CounterName).FirstOrDefaultAsync();
+            // VIEWBAG
+            ViewBag.CurrentToken = currentToken;
+            ViewBag.WaitingQueues = waitingQueues;
+            ViewBag.CompletedQueues = completedQueues;
+            ViewBag.SkippedQueues = skippedQueues;
+            ViewBag.CalledCount = currentToken != null ? 1 : 0;
+            ViewBag.WaitingCount = waitingQueues.Count;
+            ViewBag.CompletedCount = completedQueues.Count;
+            ViewBag.SkippedCount = skippedQueues.Count;
+            ViewBag.Departments = await _context.Departments.Where(x => x.IsActive == true).ToListAsync();
+            ViewBag.CounterName = counterName;
+            return View();
+        }
+
 
         // CALL NEXT
 
         [HttpPost]
 
-        [Authorize(Roles =
-            "Admin,CounterStaff")]
+        [Authorize(Roles = "Admin,RadiologyCounterStaff,CounterStaff")]
 
         public async Task<IActionResult> CallNext()
         {
@@ -243,69 +254,40 @@ namespace ATTSystems.QMS.Controllers
             int? departmentId =
                 currentUser.DepartmentId;
 
+            // TODAY DATE
+            var today = DateOnly.FromDateTime(DateTime.Today);
+
             // COMPLETE PREVIOUS TOKEN
 
-            var previousToken =
-                await _context.QueueTokens
-
-                    .Where(x =>
-                        x.StatusId == 2
-                        &&
-                        x.DepartmentId ==
-                            departmentId)
-
-                    .OrderByDescending(x =>
-                        x.Id)
-
-                    .FirstOrDefaultAsync();
+            var previousToken = await _context.QueueTokens.Where(x => x.StatusId == 2 && x.DepartmentId == departmentId && x.QueueDate == today).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
 
             if (previousToken != null)
             {
                 previousToken.StatusId = 4;
 
-                previousToken.CompletedTime =
-                    DateTime.Now;
+                previousToken.CompletedTime = DateTime.Now;
             }
 
             // NEXT TOKEN
 
-            var nextToken =
-                await _context.QueueTokens
-
-                    .Where(x =>
-                        x.StatusId == 1
-                        &&
-                        x.DepartmentId ==
-                            departmentId)
-
-                    .OrderBy(x =>
-                        x.PriorityOrder)
-
-                    .ThenBy(x =>
-                        x.Id)
-
-                    .FirstOrDefaultAsync();
+            var nextToken = await _context.QueueTokens.Where(x => x.StatusId == 1 && x.DepartmentId == departmentId && x.QueueDate == today).OrderBy(x => x.PriorityOrder).ThenBy(x => x.Id).FirstOrDefaultAsync();
 
             if (nextToken != null)
             {
                 nextToken.StatusId = 2;
 
-                nextToken.CalledTime =
-                    DateTime.Now;
+                nextToken.CalledTime = DateTime.Now;
 
-                nextToken.ServiceStartTime =
-                    DateTime.Now;
+                nextToken.ServiceStartTime = DateTime.Now;
             }
 
             await _context.SaveChangesAsync();
 
             // REALTIME
 
-            await _hubContext.Clients.All
-                .SendAsync("QueueUpdated");
+            await _hubContext.Clients.All.SendAsync("QueueUpdated");
 
-            return RedirectToAction(
-                "Counter");
+            return RedirectToAction("Counter");
         }
 
         // COMPLETE
@@ -314,32 +296,36 @@ namespace ATTSystems.QMS.Controllers
 
         public async Task<IActionResult> Complete()
         {
-            var token =
-                await _context.QueueTokens
+            var username = User.Identity.Name;
 
-                    .Where(x =>
-                        x.StatusId == 2)
+            var currentUser = await _context.Users.Include(x => x.Department).FirstOrDefaultAsync(x => x.Username == username);
 
-                    .OrderByDescending(x =>
-                        x.Id)
+            if (currentUser == null)
+            {
+                return RedirectToAction(
+                    "Counter");
+            }
 
-                    .FirstOrDefaultAsync();
+            int? departmentId =
+                currentUser.DepartmentId;
+
+            // TODAY DATE
+            var today = DateOnly.FromDateTime(DateTime.Today);
+
+            var token = await _context.QueueTokens.Where(x => x.StatusId == 2 && x.DepartmentId == departmentId && x.QueueDate == today).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
 
             if (token != null)
             {
                 token.StatusId = 4;
 
-                token.CompletedTime =
-                    DateTime.Now;
+                token.CompletedTime = DateTime.Now;
 
                 await _context.SaveChangesAsync();
 
-                await _hubContext.Clients.All
-                    .SendAsync("QueueUpdated");
+                await _hubContext.Clients.All.SendAsync("QueueUpdated");
             }
 
-            return RedirectToAction(
-                "Counter");
+            return RedirectToAction("Counter");
         }
 
         // SKIP
@@ -348,310 +334,243 @@ namespace ATTSystems.QMS.Controllers
 
         public async Task<IActionResult> Skip()
         {
-            var token =
-                await _context.QueueTokens
+            var username =
+                User.Identity.Name;
 
-                    .Where(x =>
-                        x.StatusId == 2)
+            var currentUser =
+                await _context.Users
 
-                    .OrderByDescending(x =>
-                        x.Id)
+                    .Include(x => x.Department)
 
-                    .FirstOrDefaultAsync();
+                    .FirstOrDefaultAsync(x =>
+                        x.Username == username);
+
+            if (currentUser == null)
+            {
+                return RedirectToAction(
+                    "Counter");
+            }
+
+            int? departmentId =
+                currentUser.DepartmentId;
+
+            // TODAY DATE
+            var today = DateOnly.FromDateTime(DateTime.Today);
+
+            var token = await _context.QueueTokens.Where(x => x.StatusId == 2 && x.DepartmentId == departmentId && x.QueueDate == today).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
 
             if (token != null)
             {
                 token.StatusId = 5;
 
-                token.MissedDateTime =
-                    DateTime.Now;
+                token.MissedDateTime = DateTime.Now;
 
                 await _context.SaveChangesAsync();
 
-                await _hubContext.Clients.All
-                    .SendAsync("QueueUpdated");
+                await _hubContext.Clients.All.SendAsync("QueueUpdated");
             }
 
-            return RedirectToAction(
-                "Counter");
+            return RedirectToAction("Counter");
         }
 
         // TRANSFER QUEUE
 
         [HttpPost]
 
-        public async Task<IActionResult> TransferQueue(int tokenId, int transferDepartmentId)
+        public async Task<IActionResult> TransferQueue(int tokenId, int departmentId)
         {
-            var token =
-                await _context.QueueTokens
-
-                    .FirstOrDefaultAsync(x =>
-                        x.Id == tokenId);
+            var queuetype = "";
+            if (departmentId == 19)
+            {
+                queuetype = "Radiology";
+            }
+            var token = await _context.QueueTokens.FirstOrDefaultAsync(x => x.Id == tokenId);
 
             if (token == null)
             {
-                return RedirectToAction(
-                    "Counter");
+                return RedirectToAction("Counter");
             }
 
-            token.DepartmentId =
-                transferDepartmentId;
+            token.DepartmentId = departmentId;
 
             token.StatusId = 1;
+            token.CounterId = 7;
 
             token.CalledTime = null;
-
+            token.QueueType = queuetype ?? "";
             token.ServiceStartTime = null;
 
-            token.UpdatedDate =
-                DateTime.Now;
+            token.UpdatedDate = DateTime.Now;
 
             await _context.SaveChangesAsync();
 
-            await _hubContext.Clients.All
-                .SendAsync("QueueUpdated");
+            await _hubContext.Clients.All.SendAsync("QueueUpdated");
 
-            return RedirectToAction(
-                "Counter");
+            return RedirectToAction("Counter");
         }
 
         // =====================================
         // GENERATE TOKEN - GET
         // =====================================
 
-        [Authorize(Roles =
-            "Admin,Reception")]
 
-        [HttpGet]
-
-        public async Task<IActionResult>
-            Generate()
+        private async Task LoadDropdowns()
         {
-            // LOAD DEPARTMENTS
-
-            ViewBag.Departments =
-                await _context.Departments
-
-                    .Where(x =>
-                        x.IsActive == true)
-
-                    .OrderBy(x =>
-                        x.DepartmentName)
-
-                    .ToListAsync();
-
-            // LOAD SERVICES
-
-            ViewBag.Services =
-                await _context.Services
-
-                    .Where(x =>
-                        x.IsActive == true)
-
-                    .OrderBy(x =>
-                        x.ServiceName)
-
-                    .ToListAsync();
-
-            return View();
+            ViewBag.Patients = await _context.Patients.Where(static x => (bool)x.IsActive == true).OrderBy(x => x.PatientName).ToListAsync();
+            ViewBag.Departments = await _context.Departments.Where(x => x.IsActive == true).OrderBy(x => x.DepartmentName).ToListAsync();
+            ViewBag.Doctors = await _context.Doctors.Where(x => x.IsActive == true).OrderBy(x => x.FullName).ToListAsync();
+            ViewBag.Modalities = await _context.Modalities.Where(x => x.IsActive == true).OrderBy(x => x.ModalityName).ToListAsync();
+            ViewBag.Priorities = await _context.Priorities.Where(x => x.IsActive == true).OrderBy(x => x.PriorityName).ToListAsync();
+            ViewBag.Counters = await _context.Counters.Where(x => x.IsActive == true).OrderBy(x => x.Id).ToListAsync();
         }
 
-        // =====================================
-        // GENERATE TOKEN - POST
-        // =====================================
-
-        [Authorize(Roles =
-            "Admin,Reception")]
-
-        [HttpPost]
-
-        public async Task<IActionResult>
-            Generate(
-                int departmentId,
-                int? serviceId,
-                string priorityType,
-                string patientName,
-                string mobileNumber,
-                string gender,
-                int? age)
+        private async Task LoadDashboardCounts()
         {
-            // GET DEPARTMENT
-
-            var department =
-                await _context.Departments
-
-                    .FirstOrDefaultAsync(x =>
-                        x.Id == departmentId);
-
-            if (department == null)
-            {
-                TempData["Error"] =
-                    "Department not found";
-
-                return RedirectToAction(
-                    "Generate");
-            }
-
-            // PRIORITY ORDER
-
-            int priorityOrder = 2;
-
-            if (priorityType == "Emergency")
-            {
-                priorityOrder = 0;
-            }
-            else if (priorityType == "VIP")
-            {
-                priorityOrder = 1;
-            }
-
-            // CREATE PATIENT
-
-            var patient =
-                new Patient
-                {
-                    PatientName =
-                        patientName,
-
-                    MobileNumber =
-                        mobileNumber,
-
-                    Gender =
-                        gender,
-
-                    Age =
-                        age,
-
-                    CreatedDate =
-                        DateTime.Now
-                };
-
-            _context.Patients.Add(patient);
-
-            await _context.SaveChangesAsync();
-
-            // TOKEN COUNT
-
             var today =
                 DateOnly.FromDateTime(
                     DateTime.Today);
 
-            var tokenCount =
+            ViewBag.TodayCount =
                 await _context.QueueTokens
 
                     .CountAsync(x =>
-                        x.DepartmentId ==
-                            departmentId
+                        x.QueueDate == today);
+
+            ViewBag.WaitingCount =
+                await _context.QueueTokens
+
+                    .CountAsync(x =>
+                        x.StatusId == 1
                         &&
-                        x.QueueDate ==
-                            today);
+                        x.QueueDate == today);
 
-            // TOKEN NUMBER
+            ViewBag.ScanningCount =
+                await _context.QueueTokens
 
-            string tokenNumber =
-                $"{department.Prefix}" +
-                $"{(tokenCount + 1)
-                    .ToString("D3")}";
+                    .CountAsync(x =>
+                        x.StatusId == 3
+                        &&
+                        x.QueueDate == today);
 
-            // CREATE QUEUE TOKEN
+            ViewBag.ReportingCount =
+                await _context.QueueTokens
 
-            var queue =
-                new QueueToken
-                {
-                    TokenNumber =
-                        tokenNumber,
+                    .CountAsync(x =>
+                        x.StatusId == 4
+                        &&
+                        x.QueueDate == today);
 
-                    PatientId =
-                        patient.Id,
+            ViewBag.CompletedCount =
+                await _context.QueueTokens
 
-                    DepartmentId =
-                        departmentId,
+                    .CountAsync(x =>
+                        x.StatusId == 5
+                        &&
+                        x.QueueDate == today);
 
-                    ServiceId =
-                        serviceId,
+            ViewBag.CriticalCount =
+                await _context.QueueTokens
 
-                    PriorityType =
-                        priorityType,
+                    .CountAsync(x =>
+                        x.PriorityLevel == 7
+                        &&
+                        x.QueueDate == today);
+        }
 
-                    PriorityOrder =
-                        priorityOrder,
+        [HttpGet]
 
-                    StatusId = 1,
+        public async Task<IActionResult> Generate()
+        {
+            await LoadDropdowns();
 
-                    QueueDate =
-                        today,
-
-                    IssuedTime =
-                        DateTime.Now,
-
-                    CreatedDate =
-                        DateTime.Now
-                };
-
-            _context.QueueTokens.Add(queue);
-
-            await _context.SaveChangesAsync();
-
-            // SIGNALR REALTIME
-
-            await _hubContext.Clients.All
-                .SendAsync("QueueUpdated");
-
-            // SUCCESS MESSAGE
-
-            TempData["Success"] =
-                $"Token Generated : {tokenNumber}";
-
-            // RETURN TOKEN DETAILS
-
-            ViewBag.GeneratedToken =
-                tokenNumber;
-
-            ViewBag.GeneratedPriority =
-                priorityType;
-
-            ViewBag.PatientName =
-                patientName;
-
-            // RELOAD DROPDOWNS
-
-            ViewBag.Departments =
-                await _context.Departments
-
-                    .Where(x =>
-                        x.IsActive == true)
-
-                    .OrderBy(x =>
-                        x.DepartmentName)
-
-                    .ToListAsync();
-
-            ViewBag.Services =
-                await _context.Services
-
-                    .Where(x =>
-                        x.IsActive == true)
-
-                    .OrderBy(x =>
-                        x.ServiceName)
-
-                    .ToListAsync();
+            await LoadDashboardCounts();
 
             return View();
         }
 
-// =====================================
-// QUEUE LIST
-// =====================================
+        [HttpPost]
 
-[Authorize(Roles =
-    "Admin,Reception,CounterStaff")]
+        public async Task<IActionResult> Generate(QueueToken model)
+        {
 
-public async Task<IActionResult>
-    List(
-        string? search,
-        int? departmentId,
-        int? statusId)
+            if (model.DepartmentId == null)
+            {
+                return Content("DepartmentId missing");
+            }
+            if (model.PatientId == null)
+            {
+                return Content("PatientId missing");
+            }
+            if (model.StatusId == null)
+            {
+                model.StatusId = 1;
+            }
+            model.QueueDate = DateOnly.FromDateTime(DateTime.Now);
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            string tokenNumber = "";
+            // RADIOLOGY TOKEN
+            if (model.QueueType == "Radiology")
+            {
+                var modality = await _context.Modalities.FirstOrDefaultAsync(x => x.Id == model.ModalityId);
+                var lastToken = await _context.QueueTokens.Where(x => x.QueueDate == today && x.ModalityId == model.ModalityId).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
+                int nextNumber = 1;
+                if (lastToken != null)
+                {
+                    var digits = Regex.Match(lastToken.TokenNumber, @"\d+").Value;
+                    if (!string.IsNullOrEmpty(digits))
+                    {
+                        nextNumber = int.Parse(digits) + 1;
+                    }
+                }
+                tokenNumber = $"{modality.Prefix}" + $"{nextNumber.ToString("D3")}";
+            }
+            // NORMAL TOKEN
+            else
+            {
+                var department = await _context.Departments.FirstOrDefaultAsync(x => x.Id == model.DepartmentId);
+                string prefix = department.DepartmentName.Substring(0, 1).ToUpper();
+                var lastToken = await _context.QueueTokens.Where(x => x.QueueDate == today && x.DepartmentId == model.DepartmentId).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
+                int nextNumber = 1;
+                if (lastToken != null)
+                {
+                    var digits = Regex.Match(lastToken.TokenNumber, @"\d+").Value;
+                    if (!string.IsNullOrEmpty(digits))
+                    {
+                        nextNumber = int.Parse(digits) + 1;
+                    }
+                }
+                tokenNumber = $"{prefix}" + $"{nextNumber.ToString("D3")}";
+            }
+            // SAVE TOKEN
+            model.DepartmentId = model.DepartmentId;
+            model.TokenNumber = tokenNumber;
+            model.QueueDate = today;
+            model.IssuedTime = DateTime.Now;
+            model.StatusId = 1;
+            model.CreatedDate = DateTime.Now;
+            _context.QueueTokens.Add(model);
+            await _context.SaveChangesAsync();
+            // SIGNALR
+            await _hubContext.Clients.All.SendAsync("RefreshQueue");
+            TempData["Success"] = $"Generated : {tokenNumber}";
+            TempData["GeneratedToken"] = tokenNumber;
+            // RELOAD DROPDOWNS
+            await LoadDropdowns();
+            // RELOAD DASHBOARD
+            await LoadDashboardCounts();
+            return View(model);
+        }
+
+
+
+
+        // =====================================
+        // QUEUE LIST
+        // =====================================
+
+        [Authorize(Roles = "Admin,Reception,CounterStaff")]
+
+        public async Task<IActionResult> List(string? search, int? departmentId, int? statusId)
         {
             var today =
                 DateOnly.FromDateTime(
@@ -784,6 +703,424 @@ public async Task<IActionResult>
 
             return View(queues);
         }
+
+
+        [HttpGet]
+
+        public async Task<IActionResult> GetCounterData()
+        {
+            var username = User.Identity.Name;
+            int roleid = Convert.ToInt32(User.FindFirst("RoleId")?.Value);
+            var currentUser = await _context.Users.Include(x => x.Department).FirstOrDefaultAsync(x => x.Username == username);
+            if (currentUser == null)
+            {
+                return Json(new { success = false });
+            }
+            int? departmentId = currentUser.DepartmentId;
+            // TODAY
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            if (roleid == 1)
+            {
+                // ============================
+                // CURRENT TOKEN
+                // ============================
+                var currentToken = await _context.QueueTokens.Include(x => x.Department).Where(x => x.StatusId == 2 && x.QueueDate == today).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
+                // ============================
+                // WAITING QUEUES
+                // ============================
+                var waitingQueues = await _context.QueueTokens.Include(x => x.Department).Where(x => x.StatusId == 1 && x.QueueDate == today).OrderBy(x => x.Id).Take(10).ToListAsync();
+                // ============================
+                // COMPLETED QUEUES
+                // ============================
+                var completedQueues = await _context.QueueTokens.Include(x => x.Department).Where(x => x.StatusId == 4 && x.QueueDate == today).OrderByDescending(x => x.Id).Take(10).ToListAsync();
+                // ============================
+                // SKIPPED QUEUES
+                // ============================
+                var skippedQueues = await _context.QueueTokens.Include(x => x.Department).Where(x => x.StatusId == 5 && x.QueueDate == today).OrderByDescending(x => x.Id).Take(10).ToListAsync();
+
+                // ============================
+                // RETURN JSON
+                // ============================
+                return Json(new
+                {
+                    currentToken = currentToken != null ? currentToken.TokenNumber : "No Active Token",
+                    currentDepartment = currentToken != null ? currentToken.Department.DepartmentName : "",
+                    waitingCount = waitingQueues.Count,
+                    calledCount = currentToken != null ? 1 : 0,
+                    completedCount = completedQueues.Count,
+                    skippedCount = skippedQueues.Count,
+                    // WAITING TABLE
+                    waitingTable =
+                        string.Join("", waitingQueues.Select(x =>
+                                $"<tr>" +
+                                $"<td><strong>{x.TokenNumber}</strong></td>" +
+                                $"<td>{x.Department.DepartmentName}</td>" +
+                                $"<td>{x.IssuedTime:hh:mm tt}</td>" +
+                                $"</tr>"
+                            )),
+                    // COMPLETED TABLE
+                    completedTable =
+                        string.Join("",
+                            completedQueues.Select(x =>
+
+                                $"<tr>" +
+                                $"<td>{x.TokenNumber}</td>" +
+                                $"<td>{x.Department.DepartmentName}</td>" +
+                                $"<td>{x.CompletedTime:hh:mm tt}</td>" +
+                                $"</tr>"
+                            )),
+                    // SKIPPED TABLE
+                    skippedTable =
+                        string.Join("",
+                            skippedQueues.Select(x =>
+                                $"<tr>" +
+                                $"<td>{x.TokenNumber}</td>" +
+                                $"<td>{x.Department.DepartmentName}</td>" +
+                                $"<td><span class='badge bg-danger'>Skipped</span></td>" +
+                                $"<td>" +
+                                $"<form method='post' action='/Queue/RecallSkipped'>" +
+                                $"<input type='hidden' name='tokenId' value='{x.Id}' />" +
+                                $"<button type='submit' class='btn btn-warning btn-sm'>" +
+                                $"<i class='bi bi-arrow-repeat'></i> Recall" +
+                                $"</button>" +
+                                $"</form>" +
+                                $"</td>" +
+                                $"</tr>"
+                            ))
+                });
+            }
+            else
+            {
+                // ============================
+                // CURRENT TOKEN
+                // ============================
+                var currentToken = await _context.QueueTokens.Include(x => x.Department).Where(x => x.StatusId == 2 && x.QueueDate == today && x.DepartmentId == departmentId).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
+                // ============================
+                // WAITING QUEUES
+                // ============================
+                var waitingQueues = await _context.QueueTokens.Include(x => x.Department).Where(x => x.StatusId == 1 && x.QueueDate == today && x.DepartmentId == departmentId).OrderBy(x => x.Id).Take(10).ToListAsync();
+                // ============================
+                // COMPLETED QUEUES
+                // ============================
+                var completedQueues = await _context.QueueTokens.Include(x => x.Department).Where(x => x.StatusId == 4 && x.QueueDate == today && x.DepartmentId == departmentId).OrderByDescending(x => x.Id).Take(10).ToListAsync();
+                // ============================
+                // SKIPPED QUEUES
+                // ============================
+                var skippedQueues = await _context.QueueTokens.Include(x => x.Department).Where(x => x.StatusId == 5 && x.QueueDate == today && x.DepartmentId == departmentId).OrderByDescending(x => x.Id).Take(10).ToListAsync();
+
+                // ============================
+                // RETURN JSON
+                // ============================
+                return Json(new
+                {
+                    currentToken = currentToken != null ? currentToken.TokenNumber : "No Active Token",
+                    currentDepartment = currentToken != null ? currentToken.Department.DepartmentName : "",
+                    waitingCount = waitingQueues.Count,
+                    calledCount = currentToken != null ? 1 : 0,
+                    completedCount = completedQueues.Count,
+                    skippedCount = skippedQueues.Count,
+                    // WAITING TABLE
+                    waitingTable =
+                        string.Join("", waitingQueues.Select(x =>
+                                $"<tr>" +
+                                $"<td><strong>{x.TokenNumber}</strong></td>" +
+                                $"<td>{x.Department.DepartmentName}</td>" +
+                                $"<td>{x.IssuedTime:hh:mm tt}</td>" +
+                                $"</tr>"
+                            )),
+                    // COMPLETED TABLE
+                    completedTable =
+                        string.Join("",
+                            completedQueues.Select(x =>
+
+                                $"<tr>" +
+                                $"<td>{x.TokenNumber}</td>" +
+                                $"<td>{x.Department.DepartmentName}</td>" +
+                                $"<td>{x.CompletedTime:hh:mm tt}</td>" +
+                                $"</tr>"
+                            )),
+                    // SKIPPED TABLE
+                    skippedTable =
+                        string.Join("",
+                            skippedQueues.Select(x =>
+                                $"<tr>" +
+                                $"<td>{x.TokenNumber}</td>" +
+                                $"<td>{x.Department.DepartmentName}</td>" +
+                                $"<td><span class='badge bg-danger'>Skipped</span></td>" +
+                                $"<td>" +
+                                $"<form method='post' action='/Queue/RecallSkipped'>" +
+                                $"<input type='hidden' name='tokenId' value='{x.Id}' />" +
+                                $"<button type='submit' class='btn btn-warning btn-sm'>" +
+                                $"<i class='bi bi-arrow-repeat'></i> Recall" +
+                                $"</button>" +
+                                $"</form>" +
+                                $"</td>" +
+                                $"</tr>"
+                            ))
+                });
+            }
+        }
+
+        [HttpPost]
+
+        public async Task<IActionResult> RecallSkipped(int tokenId)
+        {
+            var username =
+                User.Identity.Name;
+
+            var currentUser =
+                await _context.Users
+
+                    .FirstOrDefaultAsync(x =>
+                        x.Username == username);
+
+            if (currentUser == null)
+            {
+                return RedirectToAction(
+                    "Counter");
+            }
+
+            // FIND TOKEN
+
+            var token =
+                await _context.QueueTokens
+
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == tokenId);
+
+            if (token == null)
+            {
+                return RedirectToAction(
+                    "Counter");
+            }
+
+
+            // DETERMINE ASSIGNED COUNTER FROM MAPPING TABLE
+            var counterMapping = await _context.CounterUsers
+                .FirstOrDefaultAsync(cu => cu.UserId == currentUser.Id);
+
+            int? assignedCounterId = counterMapping?.CounterId;
+
+            // RESET CURRENT ACTIVE TOKEN
+
+            var activeToken =
+                await _context.QueueTokens
+
+                    .Where(x =>
+
+                        x.StatusId == 2
+
+                        &&
+
+                        x.CounterId ==
+                        assignedCounterId
+
+                        &&
+
+                        x.UsedBy ==
+                        currentUser.Id)
+
+                    .FirstOrDefaultAsync();
+
+            if (activeToken != null)
+            {
+                activeToken.StatusId = 4;
+            }
+
+
+            // RECALL SKIPPED TOKEN
+
+            token.StatusId = 2;
+
+            token.CounterId = token.CounterId;
+
+            token.UsedBy =
+                currentUser.Id;
+
+            token.CalledTime =
+                DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            // SIGNALR
+
+            await _hubContext.Clients.All
+                .SendAsync("QueueUpdated");
+
+            TempData["Success"] =
+                "Skipped queue recalled";
+
+            return RedirectToAction(
+                "Counter");
+        }
+
+
+        public static string GetMacAddress()
+        {
+            var nic = NetworkInterface.GetAllNetworkInterfaces()
+                .FirstOrDefault(n =>
+                    n.OperationalStatus == OperationalStatus.Up &&
+                    n.NetworkInterfaceType != NetworkInterfaceType.Loopback);
+
+            if (nic == null)
+                return string.Empty;
+
+            return string.Join("-",
+                nic.GetPhysicalAddress()
+                   .GetAddressBytes()
+                   .Select(b => b.ToString("X2")));
+        }
+
+
+        // =========================
+        // START SCAN
+        // =========================
+
+        [HttpPost]
+
+        public async Task<IActionResult> StartScan(int tokenId)
+        {
+            var queue =
+                await _context.QueueTokens
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == tokenId);
+
+            if (queue == null)
+            {
+                return RedirectToAction(
+                    "RadiologyCounter");
+            }
+
+            queue.StatusId = 3;
+
+            queue.ScanStartTime =
+                DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            // SIGNALR
+
+            await _hubContext
+                .Clients
+                .All
+                .SendAsync("QueueUpdated");
+
+            return RedirectToAction(
+                "RadiologyCounter");
+        }
+
+        // =========================
+        // MOVE TO REPORTING
+        // =========================
+
+        [HttpPost]
+
+        public async Task<IActionResult> MoveToReporting(int tokenId)
+        {
+            var queue =
+                await _context.QueueTokens
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == tokenId);
+
+            if (queue == null)
+            {
+                return RedirectToAction(
+                    "RadiologyCounter");
+            }
+
+            queue.StatusId = 4;
+
+            queue.ReportingStartTime =
+                DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            // SIGNALR
+
+            await _hubContext
+                .Clients
+                .All
+                .SendAsync("QueueUpdated");
+
+            return RedirectToAction(
+                "RadiologyCounter");
+        }
+
+        // =========================
+        // COMPLETE REPORT
+        // =========================
+
+        [HttpPost]
+
+        public async Task<IActionResult> CompleteReport(int tokenId)
+        {
+            var queue =
+                await _context.QueueTokens
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == tokenId);
+
+            if (queue == null)
+            {
+                return RedirectToAction(
+                    "RadiologyCounter");
+            }
+
+            queue.StatusId = 5;
+
+            queue.ReportCompletedTime =
+                DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            // SIGNALR
+
+            await _hubContext
+                .Clients
+                .All
+                .SendAsync("QueueUpdated");
+
+            return RedirectToAction(
+                "RadiologyCounter");
+        }
+
+        // =========================
+        // MARK CRITICAL
+        // =========================
+
+        [HttpPost]
+
+        public async Task<IActionResult> MarkCritical(int tokenId)
+        {
+            var queue =
+                await _context.QueueTokens
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == tokenId);
+
+            if (queue == null)
+            {
+                return RedirectToAction(
+                    "RadiologyCounter");
+            }
+
+            queue.StatusId = 7;
+
+            queue.CriticalMarkedTime =
+                DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            // SIGNALR
+
+            await _hubContext
+                .Clients
+                .All
+                .SendAsync("QueueUpdated");
+
+            return RedirectToAction(
+                "RadiologyCounter");
+        }
+
+
 
     }
 }

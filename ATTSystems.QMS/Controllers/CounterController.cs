@@ -25,7 +25,7 @@ namespace ATTSystems.QMS.Controllers
             var counters =
                 await _context.Counters
                     .Include(x => x.Department)
-                    .OrderBy(x => x.CounterNumber)
+                    .OrderBy(x => x.CounterNumber).Where(x => x.IsActive == true)
                     .ToListAsync();
 
             ViewBag.Departments =
@@ -102,14 +102,12 @@ namespace ATTSystems.QMS.Controllers
 
         public async Task<IActionResult> Delete(int id)
         {
-            var counter =
-                await _context.Counters
-                    .FindAsync(id);
+            var counter = await _context.Counters.FindAsync(id);
 
             if (counter != null)
             {
-                _context.Counters
-                    .Remove(counter);
+                counter.IsActive = false;
+                _context.Counters.Update(counter);
 
                 await _context.SaveChangesAsync();
             }
@@ -120,7 +118,7 @@ namespace ATTSystems.QMS.Controllers
             return RedirectToAction("Index");
         }
 
-    
+
     }
 }
 

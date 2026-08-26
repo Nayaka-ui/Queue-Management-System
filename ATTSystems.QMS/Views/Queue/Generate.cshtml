@@ -1,220 +1,167 @@
-﻿
+﻿@model QueueToken
+
 @{
-    ViewData["Title"] = "Generate Token";
+    ViewData["Title"] = "Token Generation";
 
-    ViewData["PageTitle"] = "Generate Token";
+    ViewData["PageTitle"] = "Token Generation";
 
-    ViewData["PageDescription"] =
-        "Create New Queue Token";
+    ViewData["PageDescription"] = "Generate Queue Tokens for Patients";
 }
 
+<div class="container-fluid py-3">
 
-<div class="row">
+    <!-- KPI ROW -->
 
-    <!-- LEFT SIDE -->
+    <div class="row g-3 mb-4">
 
-    <div class="col-md-8">
+        <div class="col-xl-3 col-md-6">
 
-        <div class="card shadow-sm border-0">
+            <div class="card border-0 shadow-sm">
 
-            <!-- Header -->
+                <div class="card-body">
 
-            <div class="card-header bg-primary text-white">
+                    <div class="d-flex
+                        justify-content-between
+                        align-items-center">
 
-                <div class="d-flex justify-content-between">
+                        <div>
 
-                    <h4 class="mb-0">
+                            <small class="text-muted">
 
-                        <i class="bi bi-ticket-perforated"></i>
+                                Today's Tokens
 
-                        Generate Queue Token
+                            </small>
 
-                    </h4>
+                            <h2 class="fw-bold text-primary">
 
-                    <span class="badge bg-light text-dark">
+                                @ViewBag.TodayCount
 
-                        Reception Desk
+                            </h2>
 
-                    </span>
+                        </div>
+
+                        <i class="bi bi-ticket-perforated fs-1 text-primary"></i>
+
+                    </div>
 
                 </div>
 
             </div>
 
-            <!-- Form -->
+        </div>
 
-            <div class="card-body p-4">
+        <div class="col-xl-3 col-md-6">
 
-                <form method="post">
+            <div class="card border-0 shadow-sm">
 
-                    <div class="row">
+                <div class="card-body">
 
-                        <!-- Patient Name -->
+                    <div class="d-flex
+                        justify-content-between
+                        align-items-center">
 
-                        <div class="col-md-6 mb-3">
+                        <div>
 
-                            <label class="form-label">
+                            <small class="text-muted">
 
-                                Patient Name
+                                Waiting
 
-                            </label>
+                            </small>
 
-                            <input type="text"
-                                   name="patientName"
-                                   class="form-control"
-                                   required />
+                            <h2 class="fw-bold text-warning">
 
-                        </div>
+                                @ViewBag.WaitingCount
 
-                        <!-- Mobile -->
-
-                        <div class="col-md-6 mb-3">
-
-                            <label class="form-label">
-
-                                Mobile Number
-
-                            </label>
-
-                            <input type="text"
-                                   name="mobileNumber"
-                                   class="form-control" />
+                            </h2>
 
                         </div>
+
+                        <i class="bi bi-clock
+                            fs-1
+                            text-warning">
+                        </i>
 
                     </div>
 
-                    <div class="row">
+                </div>
 
-                        <!-- Gender -->
+            </div>
 
-                        <div class="col-md-6 mb-3">
+        </div>
 
-                            <label class="form-label">
+        <div class="col-xl-3 col-md-6">
 
-                                Gender
+            <div class="card border-0 shadow-sm">
 
-                            </label>
+                <div class="card-body">
 
-                            <select name="gender"
-                                    class="form-select">
+                    <div class="d-flex
+                        justify-content-between
+                        align-items-center">
 
-                                <option value="">
-                                    Select Gender
-                                </option>
+                        <div>
 
-                                <option value="Male">
-                                    Male
-                                </option>
+                            <small class="text-muted">
 
-                                <option value="Female">
-                                    Female
-                                </option>
+                                Completed
 
-                            </select>
+                            </small>
 
-                        </div>
+                            <h2 class="fw-bold text-success">
 
-                        <!-- Age -->
+                                @ViewBag.CompletedCount
 
-                        <div class="col-md-6 mb-3">
-
-                            <label class="form-label">
-
-                                Age
-
-                            </label>
-
-                            <input type="number"
-                                   name="age"
-                                   class="form-control" />
+                            </h2>
 
                         </div>
+
+                        <i class="bi bi-check-circle
+                            fs-1
+                            text-success">
+                        </i>
 
                     </div>
 
-                    <hr />
+                </div>
 
-                    <div class="row">
+            </div>
 
-                        <!-- Department -->
+        </div>
 
-                        <div class="col-md-6 mb-3">
+        <div class="col-xl-3 col-md-6">
 
-                            <label class="form-label">
+            <div class="card border-0 shadow-sm">
 
-                                Department
+                <div class="card-body">
 
-                            </label>
+                    <div class="d-flex
+                        justify-content-between
+                        align-items-center">
 
-                            <select name="departmentId"
-                                    class="form-select"
-                                    required>
+                        <div>
 
-                                <option value="">
-                                    Select Department
-                                </option>
+                            <small class="text-muted">
 
-                                @foreach (var item in ViewBag.Departments)
-                                {
-                                    <option value="@item.Id">
+                                Critical
 
-                                        @item.DepartmentName
+                            </small>
 
-                                    </option>
-                                }
+                            <h2 class="fw-bold text-danger">
 
-                            </select>
+                                @ViewBag.CriticalCount
+
+                            </h2>
 
                         </div>
 
-                        <!-- Priority -->
-
-                        <div class="col-md-6 mb-3">
-
-                            <label class="form-label">
-
-                                Priority
-
-                            </label>
-
-                            <select name="priorityType"
-                                    class="form-select">
-
-                                <option value="Normal">
-                                    Normal
-                                </option>
-
-                                <option value="VIP">
-                                    VIP
-                                </option>
-
-                                <option value="Emergency">
-                                    Emergency
-                                </option>
-
-                            </select>
-
-                        </div>
+                        <i class="bi bi-exclamation-triangle
+                            fs-1
+                            text-danger">
+                        </i>
 
                     </div>
 
-                    <!-- Button -->
-
-                    <div class="d-grid mt-4">
-
-                        <button type="submit"
-                                class="btn btn-primary btn-lg">
-
-                            <i class="bi bi-plus-circle"></i>
-
-                            Generate Token
-
-                        </button>
-
-                    </div>
-
-                </form>
+                </div>
 
             </div>
 
@@ -222,87 +169,389 @@
 
     </div>
 
-    <!-- RIGHT SIDE -->
+    <!-- MAIN CONTENT -->
 
-    <div class="col-md-4">
+    <div class="row g-4">
 
-        <!-- Queue Summary -->
+        <!-- LEFT PANEL -->
 
-        <div class="card shadow-sm border-0 mb-3">
+        <div class="col-xl-9">
 
-            <div class="card-header">
+            <div class="card border-0 shadow-sm">
 
-                <h5 class="mb-0">
+                <!-- HEADER -->
 
-                    Queue Summary
+                <div class="card-header
+                    bg-primary
+                    text-white
+                    py-3">
 
-                </h5>
+                    <div class="d-flex
+                        justify-content-between
+                        align-items-center">
 
-            </div>
+                        <div>
 
-            <div class="card-body">
+                            <h3 class="mb-0 fw-bold">
 
-                <div class="d-flex justify-content-between mb-3">
+                                Queue Token Generation
 
-                    <span>
+                            </h3>
 
-                        Waiting Queue
+                            <small>
 
-                    </span>
+                                Hospital &
+                                Radiology Workflow
 
-                    <strong>
+                            </small>
 
-                        @ViewBag.WaitingCount
+                        </div>
 
-                    </strong>
+                        <i class="bi bi-ticket-perforated
+                            fs-2">
+                        </i>
 
-                </div>
-
-                <div class="d-flex justify-content-between mb-3">
-
-                    <span>
-
-                        VIP Queue
-
-                    </span>
-
-                    <strong class="text-warning">
-
-                        @ViewBag.VipCount
-
-                    </strong>
+                    </div>
 
                 </div>
 
-                <div class="d-flex justify-content-between mb-3">
+                <!-- BODY -->
 
-                    <span>
+                <div class="card-body p-4">
 
-                        Emergency Queue
+                    <!-- ALERT -->
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success
+                            alert-dismissible fade show">
 
-                    </span>
+                            @TempData["Success"]
 
-                    <strong class="text-danger">
+                            <button class="btn-close"
+                                    data-bs-dismiss="alert">
+                            </button>
 
-                        @ViewBag.EmergencyCount
+                        </div>
+                    }
 
-                    </strong>
+                    <!-- FORM -->
 
-                </div>
+                    <form method="post" asp-action="Generate">
 
-                <div class="d-flex justify-content-between">
+                        <div class="row g-4">
 
-                    <span>
+                            <!-- QUEUE TYPE -->
 
-                        Current Token
+                            <div class="col-md-6">
 
-                    </span>
+                                <label class="form-label fw-semibold">
 
-                    <strong class="text-primary">
+                                    Queue Type
 
-                        @ViewBag.CurrentTokenNumber
+                                </label>
 
-                    </strong>
+                                <select asp-for="QueueType"
+                                        class="form-select"
+                                        id="QueueType">
+
+                                    <option value="Normal">
+
+                                        Normal Queue
+
+                                    </option>
+
+                                    <option value="Radiology">
+
+                                        Radiology
+
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <!-- PATIENT -->
+
+                            <div class="col-md-6">
+
+                                <label class="form-label fw-semibold">
+
+                                    Patient
+
+                                </label>
+
+                            
+                                <select asp-for="PatientId" class="form-select">
+
+                                    <option value="">
+
+                                        Select Patient
+
+                                    </option>
+
+                                    @foreach (var item in ViewBag.Patients)
+                                    {
+                                        <option value="@item.Id">
+
+                                            @item.PatientName
+
+                                        </option>
+                                    }
+
+                                </select>
+
+
+                            </div>
+
+                            <!-- DEPARTMENT -->
+
+                            <div class="col-md-6">
+
+                                <label class="form-label fw-semibold">
+
+                                    Department
+
+                                </label>
+
+                                <select asp-for="DepartmentId"
+                                        class="form-select" id="DepartmentId">
+
+                                    <option value="">
+
+                                        Select Department
+
+                                    </option>
+
+                                    @foreach (var item in ViewBag.Departments)
+                                    {
+                                        <option value="@item.Id">
+
+                                            @item.DepartmentName
+
+                                        </option>
+                                    }
+
+                                </select>
+
+                            </div>
+
+                            <!-- DOCTOR -->
+
+                            <div class="col-md-6">
+
+                                <label class="form-label fw-semibold">
+
+                                    Doctor
+
+                                </label>
+
+                                <select asp-for="DoctorId"                                        class="form-select">
+
+                                    <option value="">
+
+                                        Select Doctor
+
+                                    </option>
+
+                                    @foreach (var item in ViewBag.Doctors)
+                                    {
+                                        <option value="@item.Id">
+
+                                            @item.FullName
+
+                                        </option>
+                                    }
+
+                                </select>
+
+                            </div>
+                            <!-- Counter -->
+
+                            <div class="col-md-6">
+
+                                <label class="form-label fw-semibold">
+
+                                    Counter
+
+                                </label>
+
+                                <select asp-for="CounterId" class="form-select">
+
+                                    <option value="">
+
+                                        Select Counter
+
+                                    </option>
+
+                                    @foreach (var item in ViewBag.Counters)
+                                    {
+                                        <option value="@item.Id">
+
+                                            @item.CounterName
+
+                                        </option>
+                                    }
+
+                                </select>
+
+                            </div>
+
+                            <!-- MODALITY -->
+
+                            <div class="col-12"
+                                 id="modalitySection"
+                                 style="display:none;">
+
+                                <label class="form-label
+                                    fw-semibold
+                                    mb-3">
+
+                                    Select Modality
+
+                                </label>
+
+                                <div class="modality-grid">
+
+                                    @foreach (var item in ViewBag.Modalities)
+                                    {
+                                        <label class="modality-card">
+
+                                            <input type="radio"
+                                                   asp-for="ModalityId"
+                                                   value="@item.Id"
+                                                   data-prefix="@item.Prefix" />
+
+                                            <div class="modality-box">
+
+                                                <i class="bi bi-activity
+                                                    fs-2">
+                                                </i>
+
+                                                <span>
+
+                                                    @item.ModalityName
+
+                                                </span>
+
+                                            </div>
+
+                                        </label>
+                                    }
+
+                                </div>
+
+                            </div>
+
+                            <!-- PRIORITY -->
+
+                            
+                            <div class="col-md-6">
+
+                                <label class="form-label fw-semibold">
+
+                                    Priority
+
+                                </label>
+
+                                <select asp-for="PriorityLevel"
+                                        class="form-select">
+
+                                    <option value="">
+
+                                        Select Priority
+
+                                    </option>
+
+                                    @foreach (var item in ViewBag.Priorities)
+                                    {
+                                        <option value="@item.Id">
+
+                                            @item.PriorityName
+
+                                        </option>
+                                    }
+
+                                </select>
+
+                            </div>
+
+
+                            <!-- TOKEN PREVIEW -->
+
+                            <div class="col-md-6">
+
+                                <label class="form-label fw-semibold">
+
+                                    Token Preview
+
+                                </label>
+
+                                <div class="alert alert-info
+                                    py-3
+                                    mb-0">
+
+                                    <h3 class="mb-0 fw-bold"
+                                        id="tokenPreview">
+
+                                        A001
+
+                                    </h3>
+
+                                </div>
+
+                            </div>
+
+                            <!-- REMARKS -->
+
+                            <div class="col-12">
+
+                                <label class="form-label fw-semibold">
+
+                                    Remarks
+
+                                </label>
+
+                                <textarea class="form-control"
+                                          rows="3"
+                                          name="Remarks"
+                                          placeholder="Optional remarks">
+                                </textarea>
+
+                            </div>
+
+                        </div>
+
+                        <!-- BUTTONS -->
+
+                        <div class="mt-4
+                            d-flex
+                            justify-content-end
+                            gap-3">
+
+                            <button type="button"
+                                    id="btnReset"
+                                    class="btn btn-outline-secondary
+                                px-4">
+
+                                <i class="bi bi-arrow-clockwise"></i>
+
+                                Reset
+
+                            </button>
+
+                            <button type="submit"
+                                    class="btn btn-primary
+                                px-5">
+
+                                <i class="bi bi-ticket-perforated"></i>
+
+                                Generate Token
+
+                            </button>
+
+                        </div>
+
+                    </form>
 
                 </div>
 
@@ -310,119 +559,107 @@
 
         </div>
 
-        <!-- Last Generated -->
+        <!-- RIGHT PANEL -->
 
-        @if (ViewBag.GeneratedToken != null)
-        {
-            <div class="card shadow-sm border-0">
+        <div class="col-xl-3">
 
-                <div class="card-header bg-success text-white">
+            <div class="card border-0 shadow-sm">
 
-                    Token Generated
+                <div class="card-header
+                    bg-dark
+                    text-white">
 
-                </div>
+                    <h5 class="mb-0">
 
-                <div class="card-body text-center">
-
-                    <h1 class="display-3 fw-bold">
-
-                        @ViewBag.GeneratedToken
-
-                    </h1>
-
-                    <h5>
-
-                        @ViewBag.PatientName
+                        Workflow Summary
 
                     </h5>
 
-                    <p class="mb-0">
-
-                        Please wait for your turn
-
-                    </p>
-
                 </div>
 
-            </div>
-        }
+                <div class="card-body">
 
-    </div>
+                    <div class="workflow-item">
 
-</div>
+                        <span>
 
+                            Waiting
 
-            <!-- Header -->
+                        </span>
 
-           
+                        <span class="badge bg-warning">
 
-                
+                            @ViewBag.WaitingCount
 
-                <!-- Success Token -->
-
-                @if (ViewBag.GeneratedToken != null)
-                {
-                    <div class="alert alert-success
-                                text-center mt-5">
-
-                        <h6 class="mb-3">
-
-                            Generated Queue Token
-
-                        </h6>
-
-                        <h1 class="display-1 fw-bold">
-
-                            @ViewBag.GeneratedToken
-
-                        </h1>
-
-                        <!-- Priority -->
-
-                        @if (ViewBag.GeneratedPriority == "Emergency")
-                        {
-                            <span class="badge bg-danger fs-5">
-
-                                Emergency
-
-                            </span>
-                        }
-                        else if (ViewBag.GeneratedPriority == "VIP")
-                        {
-                            <span class="badge bg-warning
-                                         text-dark fs-5">
-
-                                VIP
-
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-primary fs-5">
-
-                                Normal
-
-                            </span>
-                        }
-
-                        <div class="mt-3">
-
-                            <strong>
-
-                                @ViewBag.PatientName
-
-                            </strong>
-
-                        </div>
-
-                        <p class="mt-3 mb-0">
-
-                            Please wait for your turn
-
-                        </p>
+                        </span>
 
                     </div>
-                }
+
+                    <div class="workflow-item">
+
+                        <span>
+
+                            Scanning
+
+                        </span>
+
+                        <span class="badge bg-primary">
+
+                            @ViewBag.ScanningCount
+
+                        </span>
+
+                    </div>
+
+                    <div class="workflow-item">
+
+                        <span>
+
+                            Reporting
+
+                        </span>
+
+                        <span class="badge bg-info">
+
+                            @ViewBag.ReportingCount
+
+                        </span>
+
+                    </div>
+
+                    <div class="workflow-item">
+
+                        <span>
+
+                            Completed
+
+                        </span>
+
+                        <span class="badge bg-success">
+
+                            @ViewBag.CompletedCount
+
+                        </span>
+
+                    </div>
+
+                    <div class="workflow-item">
+
+                        <span>
+
+                            Critical
+
+                        </span>
+
+                        <span class="badge bg-danger">
+
+                            @ViewBag.CriticalCount
+
+                        </span>
+
+                    </div>
+
+                </div>
 
             </div>
 
@@ -432,3 +669,277 @@
 
 </div>
 
+<style>
+
+    .card {
+        border-radius: 18px;
+    }
+
+    .form-control,
+    .form-select {
+        height: 52px;
+        border-radius: 12px;
+    }
+
+    textarea.form-control {
+        height: auto;
+        min-height: 80px;
+    }
+
+    .btn {
+        border-radius: 12px;
+        height: 50px;
+    }
+
+    .workflow-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .modality-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(140px,1fr));
+        gap: 16px;
+    }
+
+    .modality-card input {
+        display: none;
+    }
+
+    .modality-box {
+        height: 130px;
+        border-radius: 16px;
+        background: white;
+        border: 2px solid #eee;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        transition: .3s;
+        gap: 10px;
+        font-weight: 600;
+    }
+
+        .modality-box:hover {
+            transform: translateY(-3px);
+            border-color: #0d6efd;
+        }
+
+    .modality-card input:checked + .modality-box {
+        background: #0d6efd;
+        color: white;
+        border-color: #0d6efd;
+        transform: scale(1.03);
+    }
+
+</style>
+
+@section Scripts {
+
+    <script>
+
+        $(document).ready(function() {
+            toggleModality();
+
+            $("#QueueType").change(function() {
+                toggleModality();
+
+                updatePreview();
+            });
+
+            $("input[name='ModalityId']").change(function() {
+                updatePreview();
+            });
+
+            function toggleModality() {
+                if ($("#QueueType").val()
+                    === "Radiology") {
+                    $("#modalitySection")
+                        .slideDown();
+                }
+                else {
+                    $("#modalitySection")
+                        .slideUp();
+
+                    $("#tokenPreview")
+                        .text("A001");
+                }
+            }
+
+            function updatePreview() {
+                let type =
+                    $("#QueueType").val();
+
+                if (type === "Radiology") {
+                    let prefix =
+                        $("input[name='ModalityId']:checked")
+                            .data("prefix");
+
+                    if (prefix) {
+                        $("#tokenPreview")
+                            .text(prefix + "001");
+                    }
+                    else {
+                        $("#tokenPreview")
+                            .text("RAD001");
+                    }
+                }
+                else {
+                    $("#tokenPreview")
+                        .text("A001");
+                }
+            }
+        });
+
+        $(document).ready(function() {
+            toggleModality();
+
+            $("#QueueType").change(function() {
+                toggleModality();
+
+                updatePreview();
+
+                autoSelectDepartment();
+            });
+
+            $("input[name='ModalityId']").change(function() {
+                updatePreview();
+            });
+
+            function toggleModality() {
+                if ($("#QueueType").val()
+                    === "Radiology") {
+                    $("#modalitySection")
+                        .slideDown();
+                }
+                else {
+                    $("#modalitySection")
+                        .slideUp();
+
+                    $("#tokenPreview")
+                        .text("A001");
+                }
+            }
+
+            function updatePreview() {
+                let type =
+                    $("#QueueType").val();
+
+                if (type === "Radiology") {
+                    let prefix =
+                        $("input[name='ModalityId']:checked")
+                            .data("prefix");
+
+                    if (prefix) {
+                        $("#tokenPreview")
+                            .text(prefix + "001");
+                    }
+                    else {
+                        $("#tokenPreview")
+                            .text("RAD001");
+                    }
+                }
+                else {
+                    $("#tokenPreview")
+                        .text("A001");
+                }
+            }
+
+   
+            function autoSelectDepartment() {
+                if ($("#QueueType").val()
+                    === "Radiology") {
+                    $("#DepartmentId option").each(function() {
+                        let text =
+                            $(this).text()
+                                .trim()
+                                .toLowerCase();
+
+                        if (text === "radiology") {
+                            $(this).prop(
+                                "selected",
+                                true);
+
+                            $("#DepartmentId")
+                                .css(
+                                    "pointer-events",
+                                    "none");
+
+                            $("#DepartmentId")
+                                .css(
+                                    "background-color",
+                                    "#e9ecef");
+                        }
+                    });
+                }
+                else {
+                    $("#DepartmentId")
+                        .css(
+                            "pointer-events",
+                            "auto");
+
+                    $("#DepartmentId")
+                        .css(
+                            "background-color",
+                            "");
+
+                    $("#DepartmentId")
+                        .val("");
+                }
+            }
+
+
+            autoSelectDepartment();
+        });
+
+        $("#btnReset").click(function() {
+            // RESET FORM
+
+            $("form")[0].reset();
+
+            // RESET DROPDOWNS
+
+            $("#DepartmentId").val("");
+
+            $("#DoctorId").val("");
+
+            $("#PatientId").val("");
+
+            $("#PriorityLevel").val("");
+
+            // RESET MODALITY
+
+            $("input[name='ModalityId']")
+                .prop("checked", false);
+
+            // HIDE MODALITY SECTION
+
+            $("#modalitySection").hide();
+
+            // RESET TOKEN PREVIEW
+
+            $("#tokenPreview")
+                .text("A001");
+
+            // ENABLE DEPARTMENT
+
+            $("#DepartmentId")
+                .css("pointer-events", "auto");
+
+            $("#DepartmentId")
+                .css("background-color", "");
+
+            // RESET QUEUE TYPE
+
+            $("#QueueType")
+                .val("Normal");
+
+        });
+
+    </script>
+
+}

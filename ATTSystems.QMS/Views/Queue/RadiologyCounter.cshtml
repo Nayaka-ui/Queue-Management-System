@@ -1,0 +1,826 @@
+﻿@{
+    ViewData["PageTitle"] = "Radiology Counter";
+
+    ViewData["PageDescription"] = "Manage Radiology Queues";
+}
+<style>
+
+    body {
+        background: #f5f7fb;
+    }
+
+    .card {
+        border-radius: 18px;
+    }
+
+    .card-header {
+        border-top-left-radius: 18px !important;
+        border-top-right-radius: 18px !important;
+    }
+
+    .table th {
+        white-space: nowrap;
+    }
+
+    .btn-lg {
+        height: 55px;
+        border-radius: 12px;
+        font-weight: 600;
+    }
+
+    .workflow-btn {
+        height: 60px;
+        border-radius: 14px;
+        font-size: 20px;
+        font-weight: 600;
+    }
+
+</style>
+<div class="container-fluid py-3" id="dashboardContainer">
+
+    <!-- KPI CARDS -->
+
+    <div class="row row-cols-1 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+
+        <div class="col">
+
+            <div class="card shadow-sm border-0 h-100">
+
+                <div class="card-body text-center">
+
+                    <h6 class="text-muted">
+
+                        Waiting
+
+                    </h6>
+
+                    <h1 class="fw-bold text-warning">
+
+                        @ViewBag.WaitingCount
+
+                    </h1>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col">
+
+            <div class="card shadow-sm border-0 h-100">
+
+                <div class="card-body text-center">
+
+                    <h6 class="text-muted">
+
+                        Scanning
+
+                    </h6>
+
+                    <h1 class="fw-bold text-primary">
+
+                        @ViewBag.ScanningCount
+
+                    </h1>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col">
+
+            <div class="card shadow-sm border-0 h-100">
+
+                <div class="card-body text-center">
+
+                    <h6 class="text-muted">
+
+                        Reporting
+
+                    </h6>
+
+                    <h1 class="fw-bold text-info">
+
+                        @ViewBag.ReportingCount
+
+                    </h1>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col">
+
+            <div class="card shadow-sm border-0 h-100">
+
+                <div class="card-body text-center">
+
+                    <h6 class="text-muted">
+
+                        Completed
+
+                    </h6>
+
+                    <h1 class="fw-bold text-success">
+
+                        @ViewBag.CompletedCount
+
+                    </h1>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col">
+
+            <div class="card shadow-sm border-0 h-100">
+
+                <div class="card-body text-center">
+
+                    <h6 class="text-muted">
+
+                        Critical
+
+                    </h6>
+
+                    <h1 class="fw-bold text-danger">
+
+                        @ViewBag.CriticalCount
+
+                    </h1>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- MAIN ROW -->
+
+    <div class="row g-4">
+
+        <!-- LEFT PANEL -->
+
+        <div class="col-xl-4">
+
+            <!-- CURRENT STUDY -->
+            <div class="card shadow-sm border-0 mb-4">
+
+                <div class="card-header bg-primary text-white fw-bold">
+                    Current Study
+                </div>
+
+                <div class="card-body text-center">
+
+                    <h1 class="display-4 fw-bold text-primary">
+                        @(ViewBag.CurrentToken ?? "-")
+                    </h1>
+
+                    <hr />
+
+                    <div class="row text-start">
+
+                        <div class="col-6 mb-3">
+                            <small class="text-muted">Patient</small>
+                            <h6 class="fw-semibold">
+                                @(ViewBag.PatientName ?? "N/A")
+                            </h6>
+                        </div>
+
+                        <div class="col-6 mb-3">
+                            <small class="text-muted">Modality</small>
+                            <h6 class="fw-semibold">
+                                @(ViewBag.Modality ?? "N/A")
+                            </h6>
+                        </div>
+
+                        <div class="col-6 mb-3">
+                            <small class="text-muted">Doctor</small>
+                            <h6 class="fw-semibold">
+                                @(ViewBag.Doctor ?? "N/A")
+                            </h6>
+                        </div>
+
+                        <div class="col-6 mb-3">
+                            <small class="text-muted">Priority</small>
+                            <h6>
+                                @if (ViewBag.Priority == "Emergency")
+                                {
+                                    <span class="badge bg-danger">
+                                        @ViewBag.Priority
+                                    </span>
+                                }
+                                else if (ViewBag.Priority == "Urgent")
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        @ViewBag.Priority
+                                    </span>
+                                }
+                                else if (ViewBag.Priority == "Normal")
+                                {
+                                    <span class="badge bg-success">
+                                        @ViewBag.Priority
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">
+                                        N/A
+                                    </span>
+                                }
+                            </h6>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+         
+            <div class="card shadow-sm border-0">
+
+                <div class="card-header fw-bold">
+
+                    Workflow Actions
+
+                </div>
+
+                <div class="card-body">
+
+                    @if (ViewBag.CurrentStudy != null)
+                    {
+                        <div class="alert alert-info mb-4">
+
+                            <strong>
+
+                                Current Token :
+
+                            </strong>
+
+                            @ViewBag.CurrentStudy.TokenNumber
+
+                        </div>
+
+                        <div class="row g-3">
+
+                            <!-- START SCAN -->
+
+                            <form method="post"
+                                  action="/Queue/StartScan"
+                                  class="w-100">
+
+                                <input type="hidden"
+                                       name="tokenId"
+                                       value="@ViewBag.CurrentStudy.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-primary
+                                    btn-lg
+                                    w-100 workflow-btn">
+
+                                    <i class="bi bi-play-circle me-2"></i>
+
+                                    Start Scan
+
+                                </button>
+
+                            </form>
+
+                            <!-- MOVE TO REPORTING -->
+
+                            <form method="post"
+                                  action="/Queue/MoveToReporting"
+                                  class="w-100">
+
+                                <input type="hidden"
+                                       name="tokenId"
+                                       value="@ViewBag.CurrentStudy.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-warning
+                                    btn-lg
+                                    w-100 workflow-btn">
+
+                                    <i class="bi bi-arrow-right-circle me-2"></i>
+
+                                    Move To Reporting
+
+                                </button>
+
+                            </form>
+
+                            <!-- COMPLETE REPORT -->
+
+                            <form method="post"
+                                  action="/Queue/CompleteReport"
+                                  class="w-100">
+
+                                <input type="hidden"
+                                       name="tokenId"
+                                       value="@ViewBag.CurrentStudy.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-success
+                                    btn-lg
+                                    w-100 workflow-btn">
+
+                                    <i class="bi bi-check-circle me-2"></i>
+
+                                    Complete Report
+
+                                </button>
+
+                            </form>
+
+                            <!-- MARK CRITICAL -->
+
+                            <form method="post"
+                                  action="/Queue/MarkCritical"
+                                  class="w-100">
+
+                                <input type="hidden"
+                                       name="tokenId"
+                                       value="@ViewBag.CurrentStudy.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-danger
+                                    btn-lg
+                                    w-100 workflow-btn">
+
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+
+                                    Mark Critical
+
+                                </button>
+
+                            </form>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning mb-0">
+
+                            No active radiology study available.
+
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- RIGHT PANEL -->
+
+        <div class="col-xl-8">
+
+            <!-- MODALITY CARDS -->
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-3">
+
+                    <div class="card shadow-sm border-0 text-center">
+
+                        <div class="card-body">
+
+                            <h6>
+
+                                CT Scan
+
+                            </h6>
+
+                            <h2 class="text-primary">
+
+                                @ViewBag.CTCount
+
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <div class="card shadow-sm border-0 text-center">
+
+                        <div class="card-body">
+
+                            <h6>
+
+                                MRI
+
+                            </h6>
+
+                            <h2 class="text-success">
+
+                                @ViewBag.MRICount
+
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <div class="card shadow-sm border-0 text-center">
+
+                        <div class="card-body">
+
+                            <h6>
+
+                                X-Ray
+
+                            </h6>
+
+                            <h2 class="text-warning">
+
+                                @ViewBag.XRayCount
+
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <div class="card shadow-sm border-0 text-center">
+
+                        <div class="card-body">
+
+                            <h6>
+
+                                Ultrasound
+
+                            </h6>
+
+                            <h2 class="text-danger">
+
+                                @ViewBag.USCount
+
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- WORKLIST -->
+
+            <div class="card shadow-sm border-0">
+
+                <div class="card-header fw-bold">
+
+                    Radiology Worklist
+
+                </div>
+
+                <div class="card-body">
+
+                    
+                    <div id="worklistContainer" class="w-100 overflow-auto">
+                        <form method="get" class="mb-3">
+                            <input type="text" name="searchText" value="@ViewBag.SearchText" class="form-control" placeholder="Search Token / Patient / Doctor / Modality..." />
+                        </form>
+
+                        <table class="table table-hover align-middle mb-0">
+
+                            <thead class="table-light">
+
+                                <tr>
+
+                                    <th style="width:100px;">
+
+                                        Token
+
+                                    </th>
+
+                                    <th>
+
+                                        Patient
+
+                                    </th>
+
+                                    <th style="width:120px;">
+
+                                        Modality
+
+                                    </th>
+
+                                    <th>
+
+                                        Doctor
+
+                                    </th>
+
+                                    <th style="width:120px;">
+
+                                        Status
+
+                                    </th>
+
+                                    <th style="width:120px;">
+
+                                        Priority
+
+                                    </th>
+
+                                    <th style="width:120px;">
+
+                                        Wait Time
+
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+
+                            <tbody>
+
+                                @foreach (var item in ViewBag.Worklist)
+                                {
+                                    <tr>
+
+                                        <td>
+
+                                            @item.TokenNumber
+
+                                        </td>
+
+                                        <td>
+
+                                            @item.PatientName
+
+                                        </td>
+
+                                        <td>
+
+                                            @item.Modality
+
+                                        </td>
+
+                                        <td>
+
+                                            @item.Doctor
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="badge bg-primary">
+
+                                                @item.Status
+
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="badge bg-danger">
+
+                                                @item.Priority
+
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            @item.WaitTime mins
+
+                                        </td>
+
+                                    </tr>
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                       
+                        @if (ViewBag.TotalPages > 1)
+                        {
+                            <div class="d-flex justify-content-end mt-3">
+
+                                <nav>
+
+                                    <ul class="pagination mb-0">
+
+                                        <li class="page-item
+                                            @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+
+                                            <a class="page-link"
+                                               href="?page=@(ViewBag.CurrentPage - 1)&searchText=@ViewBag.SearchText">
+
+                                                Previous
+
+                                            </a>
+
+                                        </li>
+
+                                        @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                                        {
+                                            <li class="page-item
+                                                @(ViewBag.CurrentPage == i ? "active" : "")">
+
+                                                <a class="page-link"
+                                                   href="?page=@i&searchText=@ViewBag.SearchText">
+
+                                                    @i
+
+                                                </a>
+
+                                            </li>
+                                        }
+
+                                        <li class="page-item
+                                            @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+
+                                            <a class="page-link"
+                                               href="?page=@(ViewBag.CurrentPage + 1)&searchText=@ViewBag.SearchText">
+
+                                                Next
+
+                                            </a>
+
+                                        </li>
+
+                                    </ul>
+
+                                </nav>
+
+                            </div>
+                        }
+
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+@section Scripts {
+
+  
+
+   
+
+
+    <script>
+        // =========================
+        // SIGNALR CONNECTION
+        // =========================
+
+        const connection =
+            new signalR.HubConnectionBuilder()
+
+                .withUrl("/QueueHub")
+
+                .build();
+
+        connection.start()
+
+            .then(function ()
+            {
+                console.log(
+                    "SignalR Connected");
+            })
+
+            .catch(function (err)
+            {
+                console.error(
+                    err.toString());
+            });
+
+        // =========================
+        // LIVE UPDATE EVENT
+        // =========================
+
+        connection.on(
+            "QueueUpdated",
+            function ()
+            {
+                refreshWorklist();
+
+                refreshDashboard();
+            });
+
+        // =========================
+        // SEARCH AUTO FILTER
+        // =========================
+
+        let searchTimeout;
+
+        $("input[name='searchText']")
+            .on(
+                "keyup",
+                function ()
+                {
+                    clearTimeout(
+                        searchTimeout);
+
+                    searchTimeout =
+                        setTimeout(
+                            function ()
+                            {
+                                refreshWorklist();
+                            },
+                            500);
+                });
+
+        // =========================
+        // REFRESH WORKLIST
+        // =========================
+
+        function refreshWorklist(page = 1)
+        {
+            let searchText =
+                $("input[name='searchText']")
+                    .val();
+
+            let url =
+                "/Queue/RefreshRadiologyWorklist"
+                +
+                "?searchText="
+                +
+                encodeURIComponent(searchText)
+                +
+                "&page="
+                +
+                page;
+
+            $("#worklistContainer")
+                .load(url);
+        }
+
+        // =========================
+        // REFRESH DASHBOARD
+        // =========================
+
+        function refreshDashboard()
+        {
+            $("#dashboardContainer")
+                .load(
+                    window.location.href
+                    +
+                    " #dashboardContainer>*");
+        }
+
+        // =========================
+        // PAGINATION CLICK
+        // =========================
+
+        $(document).on(
+            "click",
+            ".pagination a",
+            function (e)
+            {
+                e.preventDefault();
+
+                let href =
+                    $(this).attr("href");
+
+                let url =
+                    new URL(
+                        href,
+                        window.location.origin);
+
+                let page =
+                    url.searchParams.get("page");
+
+                refreshWorklist(page);
+            });
+
+    </script>
+
+  
+}
+
